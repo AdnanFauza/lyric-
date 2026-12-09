@@ -117,6 +117,8 @@ jobs:
           import android.content.pm.PackageManager
           import android.net.Uri
           import android.os.Build
+          import android.media.AudioDeviceInfo
+          import android.media.AudioManager
           import android.os.Bundle
           import android.os.Environment
           import android.os.PowerManager
@@ -206,6 +208,31 @@ jobs:
                       if (!Settings.canDrawOverlays(this@MainActivity)) return false
                       PlayerService.test(this@MainActivity)
                       return true
+                  }
+
+                  @JavascriptInterface fun getVolume(): Int {
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                      return if (m > 0) Math.round(am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / m) else 0
+                  }
+
+                  @JavascriptInterface fun setVolume(p: Int) {
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                      am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(p.coerceIn(0, 100) * m / 100f), 0)
+                  }
+
+                  @JavascriptInterface fun outputName(): String {
+                      if (Build.VERSION.SDK_INT < 23) return ""
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val ext = intArrayOf(8, 26, 27, 7, 3, 4, 22, 11, 9, 13)
+                      val devs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                      for (t in ext) {
+                          val d = devs.firstOrNull { it.type == t } ?: continue
+                          val n = d.productName?.toString() ?: ""
+                          if (n.isNotBlank()) return n
+                      }
+                      return ""
                   }
 
                   @JavascriptInterface fun cast(kind: String) {
