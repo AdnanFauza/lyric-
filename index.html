@@ -287,6 +287,29 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 #nc .ncf{justify-content:flex-start}
 #nccast{padding:6px 12px;font-size:13px;gap:7px;font-weight:600}
 #nccast svg{width:16px;height:16px}#ncoutn{max-width:170px}
+
+#app{overflow:hidden;overflow:clip}
+#lyr{touch-action:pan-y}
+#nc{animation:ncin .35s ease both}
+#nc .ncc{animation:nccin .55s var(--sp) both;will-change:transform}
+#nc.out{animation:ncout .26s ease forwards;pointer-events:none}
+#nc.out .ncc{animation:nccout .26s cubic-bezier(.4,0,1,1) forwards}
+@keyframes ncin{from{opacity:0}to{opacity:1}}
+@keyframes ncout{to{opacity:0}}
+@keyframes nccin{from{opacity:0;transform:translateY(60px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes nccout{to{opacity:0;transform:translateY(40px) scale(.94)}}
+#nc .ncc.drg{animation:none;transition:none}
+#app.nco #lyr{visibility:hidden}
+#aq{transition:transform .5s cubic-bezier(.22,1,.36,1),visibility 0s linear .5s;will-change:transform}
+#aq.o{transition:transform .5s cubic-bezier(.22,1,.36,1),visibility 0s}
+.aqi{transition:background .25s,transform .15s}.aqi:active{transform:scale(.98)}
+#sh{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+#sc{transition:opacity .4s ease}
+.adj{display:grid;gap:2px}.adj label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}.adj output{color:var(--mut);font-variant-numeric:tabular-nums}
+
+@media(max-width:699px){html,body{height:var(--vh,100dvh)}#app{height:var(--vh,100%)}}
+.foot{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+#gr{height:40px}
 </style></head><body>
  <div id="app">
  <div id="sb" aria-hidden="true"><span id="clk">9:41</span><span class="sbi"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2.3 0 4.4.9 6 2.4l1-1.1A10.6 10.6 0 0 0 8.5.8 10.6 10.6 0 0 0 1.5 3.6l1 1.1a8.9 8.9 0 0 1 6-2.4zm0 3.6c1.4 0 2.6.5 3.6 1.4l1-1.1a7.2 7.2 0 0 0-9.2 0l1 1.1c1-.9 2.2-1.4 3.6-1.4zm0 3.5c.7 0 1.3.3 1.8.7L8.5 12 6.7 10.1c.5-.4 1.1-.7 1.8-.7z"/></svg><svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.8" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg></span></div>
@@ -335,6 +358,11 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
    <div class="hint">Kecepatan putar</div><div class="chips wr" id="spc"></div>
    <div class="hint">Spotify (opsional). Buat aplikasi gratis di developer.spotify.com, salin Client ID dan Client Secret. Dipakai untuk mencari lagu dan mengimpor playlist. Audio tetap dari YouTube.</div>
    <div style="display:grid;gap:8px"><input id="spi" type="text" placeholder="Client ID" autocomplete="off" aria-label="Spotify Client ID"><input id="sps" type="password" placeholder="Client Secret" autocomplete="off" aria-label="Spotify Client Secret"><div class="row" style="justify-content:flex-start"><button class="pill" id="spb">Simpan kunci Spotify</button><span class="hint" id="spt"></span></div></div>
+   <div class="hint" style="font-weight:800;margin-top:6px">Dynamic Island di luar aplikasi</div>
+   <div class="adj"><label>Atas / bawah<output id="oyo"></output></label><input type="range" id="oy" min="-20" max="80" step="1" aria-label="Posisi atas bawah"></div>
+   <div class="adj"><label>Kiri / kanan<output id="oxo"></output></label><input type="range" id="ox" min="-120" max="120" step="1" aria-label="Posisi kiri kanan"></div>
+   <div class="adj"><label>Lebar<output id="owo"></output></label><input type="range" id="ow" min="60" max="130" step="1" aria-label="Lebar island"></div>
+   <div class="row" style="justify-content:flex-start"><button class="pill" id="oreset">Atur ulang posisi</button></div>
    <div class="row" style="justify-content:flex-start"><button class="pill" id="tisl">Tes Dynamic Island</button><button class="pill" id="clc">Bersihkan cache</button></div>
    <button class="pill pri" id="inst" hidden style="justify-self:start">Pasang aplikasi</button>
    <p class="hint">Lagu online, antrean, favorit, dan lirik tersimpan otomatis. Lagu dari perangkat tidak ikut tersimpan setelah aplikasi ditutup.</p>
@@ -988,7 +1016,7 @@ function drawG(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button 
  row('thc',[['auto','Otomatis'],['dark','Gelap'],['light','Terang']],k=>(ST.theme||'auto')===k);
  row('hsc',[['fill','Isi warna'],['box','Kotak'],['neon','Neon'],['off','Mati']],k=>ST.hl===k);
  row('zsc',[[.85,'Kecil'],[1,'Sedang'],[1.2,'Besar'],[1.4,'Jumbo']],k=>ST.z===k);
- row('tgc',[['blur','Kaburkan baris lain'],['isl','Pulau dinamis'],['wake','Layar tetap menyala'],['ml','Lirik di notifikasi']],k=>!!ST[k])}
+ row('tgc',[['blur','Kaburkan baris lain'],['isl','Pulau dinamis'],['il','Lirik di pulau'],['wake','Layar tetap menyala'],['ml','Lirik di notifikasi']],k=>!!ST[k])}
 function isLight(){return ST.theme==='light'||(ST.theme!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches)}
 function applyTheme(){const r=document.documentElement;if(ST.theme==='light'||ST.theme==='dark')r.dataset.theme=ST.theme;else delete r.dataset.theme;
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isLight()?'#f4f2fb':'#10131f';
@@ -1007,7 +1035,7 @@ $('#bsh').onclick=()=>{SH=!SH;ST.sh=SH;svS();drawSR();toast(SH?'Acak aktif':'Aca
 $('#brp').onclick=()=>{RP=RP==='off'?'all':RP==='all'?'one':'off';ST.rp=RP;svS();drawSR();toast(RP==='off'?'Ulangi mati':RP==='all'?'Ulangi semua lagu':'Ulangi satu lagu')};
 /* Geser lirik ke kiri/kanan untuk ganti gaya */
 let sx0=0,sy0=0;lyr.addEventListener('touchstart',e=>{sx0=e.touches[0].clientX;sy0=e.touches[0].clientY},{passive:true});
-lyr.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx0,dy=t.clientY-sy0;if(Math.abs(dx)>80&&Math.abs(dy)<45){if(dx>0)openAQ();else if(L.sync)setSty(STY[(STY.findIndex(a=>a[0]===LS)+1)%STY.length][0])}},{passive:true});
+lyr.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx0,dy=t.clientY-sy0;if(Math.abs(dx)>80&&Math.abs(dy)<45){if(dx<0&&L.sync)setSty(STY[(STY.findIndex(a=>a[0]===LS)+1)%STY.length][0])}},{passive:true});
 ['touchstart','wheel','pointerdown'].forEach(n=>lyr.addEventListener(n,()=>{ut=Date.now()},{passive:true}));
 /* Pasang sebagai aplikasi + tetap jalan di latar belakang */
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -1272,7 +1300,7 @@ function dlg(t,p,btns){return new Promise(res=>{$('#dt').textContent=t;$('#dp').
 
 /* ---------- Jembatan ke aplikasi Android ---------- */
 function hasN(){return !!(window.Android&&Android.update)}
-function natState(){if(!hasN())return;try{const t=T[cur],ct=v.currentTime||0;Android.update(JSON.stringify({t:t?t.title:'',a:t?t.artist||'':'',p:!!t&&!v.paused,pos:+ct.toFixed(3),rate:SP||1,dur:isFinite(v.duration)?v.duration:0,ov:ST.ov!==false,ly:ST.il===true}));nLast=Date.now()}catch(e){}}
+function natState(){if(!hasN())return;try{const t=T[cur],ct=v.currentTime||0;Android.update(JSON.stringify({t:t?t.title:'',a:t?t.artist||'':'',p:!!t&&!v.paused,pos:+ct.toFixed(3),rate:SP||1,dur:isFinite(v.duration)?v.duration:0,ov:ST.ov!==false,ly:ST.il===true,oy:ST.oy||0,ox:ST.ox||0,ow:ST.ow||100}));nLast=Date.now()}catch(e){}}
 function natLyrics(){if(!hasN()||!Android.lyrics)return;try{Android.lyrics(JSON.stringify({id:++lyPush,off:L.off,lines:L.sync?L.lines.map((l,i)=>({t:+l.t.toFixed(3),w:words(i).map(w=>[w.x,+w.t0.toFixed(3),+w.t1.toFixed(3)])})):[]}))}catch(e){}}
 function natCover(u){if(!(window.Android&&Android.cover))return;try{Android.cover(u||'',ACCX)}catch(e){}}
 function hx(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))),c=n=>Math.round(255*f(n)).toString(16).padStart(2,'0');return '#'+c(0)+c(8)+c(4)}
@@ -1649,11 +1677,21 @@ window.openAQ=()=>{if(cur<0)return;drawAQ();aq.classList.add('o');aq.setAttribut
 function closeAQ(){aq.classList.remove('o');aq.setAttribute('aria-hidden','true');wake()}
 $('#aqx').onclick=closeAQ;$('#aqc').onclick=()=>{clearQ();closeAQ()};
 aq.onclick=e=>{const r=e.target.closest('[data-r]');if(r){e.stopPropagation();rem(+r.dataset.r);drawAQ();return}const b=e.target.closest('.aqi');if(b&&+b.dataset.i!==cur){load(+b.dataset.i);drawAQ()}};
-let ax=0,ay=0;aq.addEventListener('touchstart',e=>{ax=e.touches[0].clientX;ay=e.touches[0].clientY},{passive:true});aq.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(t.clientX-ax<-80&&Math.abs(t.clientY-ay)<60)closeAQ()},{passive:true});
+const app=$('#app');
+function drag(el,test,move,end){let d=null;el.addEventListener('touchstart',e=>{if(e.target.closest('input,.sk'))return;d={x:e.touches[0].clientX,y:e.touches[0].clientY,on:false}},{passive:true});
+el.addEventListener('touchmove',e=>{if(!d)return;const dx=e.touches[0].clientX-d.x,dy=e.touches[0].clientY-d.y;if(!d.on){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){d=null;return}if(test(dx,dy)){d.on=true;d.dx=dx;d.dy=dy}else return}move(dx,dy)},{passive:true});
+el.addEventListener('touchend',e=>{if(!d||!d.on){d=null;return}const t=e.changedTouches[0],dx=t.clientX-d.x,dy=t.clientY-d.y;d=null;end(dx,dy)},{passive:true})}
+const W=()=>aq.offsetWidth||360;
+drag($('#lyr'),(dx,dy)=>cur>=0&&!aq.classList.contains('o')&&dx>12&&dx>Math.abs(dy)*1.5,dx=>{if(!aq.dataset.d){aq.dataset.d=1;drawAQ();aq.style.transition='none';aq.style.visibility='visible'}aq.style.transform=`translateX(${-W()+Math.max(0,dx)}px)`},dx=>{delete aq.dataset.d;aq.style.transition='';aq.style.transform='';aq.style.visibility='';if(dx>W()*.28)openAQ();else closeAQ()});
+drag(aq,(dx,dy)=>aq.classList.contains('o')&&dx<-12&&-dx>Math.abs(dy)*1.5,dx=>{aq.style.transition='none';aq.style.transform=`translateX(${Math.min(0,dx)}px)`},dx=>{aq.style.transition='';aq.style.transform='';if(dx<-W()*.28)closeAQ()});
+drag(nc,(dx,dy)=>dy>12&&dy>Math.abs(dx)*1.5&&!nc.classList.contains('out')&&nc.querySelector('.ncc').scrollTop===0,(dx,dy)=>{const c=nc.querySelector('.ncc');c.classList.add('drg');c.style.transform=`translateY(${Math.max(0,dy)*.9}px) scale(${1-Math.min(dy,300)/3000})`},(dx,dy)=>{const c=nc.querySelector('.ncc');c.classList.remove('drg');c.style.transform='';if(dy>110)closeNC()});
+$('#ncx').onclick=()=>closeNC();
+app.addEventListener('scroll',()=>{app.scrollTop=0;app.scrollLeft=0});
+const _cn=closeNC;closeNC=function(){if(nc.hidden||nc.classList.contains('out'))return;nc.classList.add('out');app.classList.remove('nco');setTimeout(()=>{nc.hidden=true;nc.classList.remove('out')},260)};
 async function outInfo(){let n='';try{if(window.Android&&Android.outputName)n=Android.outputName()||'';if(!n){const d=await navigator.mediaDevices.enumerateDevices(),o=d.filter(x=>x.kind==='audiooutput'&&x.label),p=o.find(x=>x.deviceId!=='default'&&x.deviceId!=='communications')||o[0];n=p?p.label.replace(/^(default|communications)\s*-\s*/i,''):''}}catch(e){}
 const bt=/bluetooth|buds|airpods|headset|headphone|earphone|wh-|wf-/i.test(n);$('#ncoutn').textContent=n||'Speaker Perangkat';$('#ncoi path').setAttribute('d',bt?BT:SP)}
 window.outInfo=outInfo;try{navigator.mediaDevices.addEventListener('devicechange',outInfo)}catch(e){}
-const _o=openNC;openNC=function(){_o();if(!nc.hidden)outInfo()};
+const _o=openNC;openNC=function(){_o();if(!nc.hidden){nc.classList.remove('out');app.classList.add('nco');outInfo()}};
 const _s=ncSync;ncSync=function(){_s();wake();if(aq.classList.contains('o'))drawAQ()};
 const _d=drawQ;drawQ=function(){_d();if(aq.classList.contains('o'))drawAQ()};
 })();
@@ -1663,4 +1701,12 @@ function setV(p){vs.value=p;vs.style.setProperty('--p',p+'%')}
 vs.oninput=e=>{const p=+e.target.value;vs.style.setProperty('--p',p+'%');if(A()){try{Android.setVolume(p)}catch(x){}}else{VOL=p/100;try{v.volume=VOL}catch(x){}}};
 setInterval(()=>{if(nc.hidden)return;if(A()&&document.activeElement!==vs){try{setV(Android.getVolume())}catch(x){}}if(window.Android&&Android.outputName)outInfo()},500);
 })();
+
+(()=>{const K=[['oy',0,'oyo','dp'],['ox',0,'oxo','dp'],['ow',100,'owo','%']];let dt;
+function show(){K.forEach(([k,d,o,u])=>{const e=$('#'+k),val=ST[k]??d;e.value=val;e.style.setProperty('--p',((val-e.min)/(e.max-e.min)*100)+'%');$('#'+o).textContent=val+(u==='%'?'%':' dp')})}
+K.forEach(([k])=>{$('#'+k).oninput=e=>{ST[k]=+e.target.value;svS();show();nLast=0;try{natState();clearTimeout(dt);dt=setTimeout(()=>{window.Android&&Android.testIsland&&Android.testIsland()},350)}catch(x){}}});
+$('#oreset').onclick=()=>{K.forEach(([k,d])=>ST[k]=d);svS();show();try{natState()}catch(x){}};
+show()})();
+
+(()=>{const f=()=>{const h=window.visualViewport?visualViewport.height:innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');window.scrollTo(0,0)};f();addEventListener('resize',f);if(window.visualViewport){visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f)}})();
 </script></body></html>
