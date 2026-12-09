@@ -37,7 +37,7 @@ jobs:
           android {
               namespace 'app.pemutar'
               compileSdk 34
-              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 2; versionName '2.0' }
+              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 3; versionName '3.0' }
               compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = '17' }
           }
@@ -157,7 +157,7 @@ jobs:
               }
 
               private fun headers(cn: HttpURLConnection, hj: String) {
-                  cn.setRequestProperty("User-Agent", "PemutarLirik/2.0 (Android)")
+                  cn.setRequestProperty("User-Agent", "PemutarLirik/3.0 (Android)")
                   try {
                       val h = JSONObject(hj)
                       val it = h.keys()
@@ -208,6 +208,23 @@ jobs:
                       return true
                   }
 
+                  @JavascriptInterface fun cast(kind: String) {
+                      runOnUiThread {
+                          val list = ArrayList<Intent>()
+                          if (kind == "audio") {
+                              if (Build.VERSION.SDK_INT >= 29) list.add(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", packageName))
+                              list.add(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                          } else {
+                              list.add(Intent(Settings.ACTION_CAST_SETTINGS))
+                              list.add(Intent("android.settings.WIFI_DISPLAY_SETTINGS"))
+                          }
+                          var ok = false
+                          for (it in list) {
+                              try { startActivity(it); ok = true; break } catch (e: Exception) { }
+                          }
+                          if (!ok) web.evaluateJavascript("toast('Menu ini tidak ada di HP kamu. Buka Pengaturan cepat lalu pilih Cast atau Smart View')", null)
+                      }
+                  }
                   @JavascriptInterface fun shareImage(b64: String) {
                       try {
                           val f = File(File(cacheDir, "share").apply { mkdirs() }, "lirik_${System.currentTimeMillis()}.png")
@@ -401,6 +418,8 @@ jobs:
               }
 
               override fun onStart() { super.onStart(); PlayerService.setBg(this, false) }
+              override fun onResume() { super.onResume(); PlayerService.setBg(this, false) }
+              override fun onUserLeaveHint() { super.onUserLeaveHint(); PlayerService.setBg(this, true) }
               override fun onStop() { super.onStop(); web.resumeTimers(); PlayerService.setBg(this, true) }
 
               @Deprecated("Deprecated in Java")
@@ -425,6 +444,9 @@ jobs:
           import android.graphics.Color
           import android.graphics.PixelFormat
           import android.graphics.drawable.Icon
+          import android.media.MediaMetadata
+          import android.media.session.MediaSession
+          import android.media.session.PlaybackState
           import android.os.Build
           import android.os.Handler
           import android.os.IBinder
@@ -451,6 +473,8 @@ jobs:
               @Volatile var off: Double = 0.0
               @Volatile var lines: List<Line> = emptyList()
               @Volatile var cover: Bitmap? = null
+              @Volatile var big: Bitmap? = null
+              @Volatile var dur: Double = 0.0
               @Volatile var acc: Int = Color.parseColor("#FF7A93")
           }
 
@@ -502,6 +526,7 @@ jobs:
                       s.playing = pl
                       s.pos = o.optDouble("pos", 0.0)
                       s.rate = o.optDouble("rate", 1.0)
+                      s.dur = o.optDouble("dur", 0.0)
                       s.stamp = SystemClock.elapsedRealtime()
                       ovEnabled = o.optBoolean("ov", true)
                       if (nt.isEmpty()) s.lines = emptyList()
@@ -545,7 +570,7 @@ jobs:
 
                   fun setCover(url: String, acc: String) {
                       try { if (acc.length >= 7) real.acc = Color.parseColor(acc) } catch (e: Exception) { }
-                      if (url.isEmpty()) { real.cover = null; return }
+                      if (url.isEmpty()) { real.cover = null; real.big = null; return }
                       Thread {
                           try {
                               val bytes: ByteArray = if (url.startsWith("data:")) {
@@ -564,6 +589,7 @@ jobs:
                                   val q = minOf(bm.width, bm.height)
                                   val sq = Bitmap.createBitmap(bm, (bm.width - q) / 2, (bm.height - q) / 2, q, q)
                                   real.cover = Bitmap.createScaledBitmap(sq, 96, 96, true)
+                                  real.big = Bitmap.createScaledBitmap(sq, 400, 400, true)
                                   main.post { inst?.refresh() }
                               }
                           } catch (e: Exception) { }
@@ -605,6 +631,8 @@ jobs:
               private var tickN = 0
               private var notifIdx = -2
               private var notifKey = ""
+              private var sess: MediaSession? = null
+              private var metaKey = ""
               private var expandedAt = 0L
               private val main = Handler(Looper.getMainLooper())
 
@@ -619,6 +647,18 @@ jobs:
                   if (Build.VERSION.SDK_INT >= 26)
                       (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
                           .createNotificationChannel(NotificationChannel("play", "Pemutar", NotificationManager.IMPORTANCE_LOW))
+                          try {
+                              val m = MediaSession(this, "PemutarLirik")
+                              m.setCallback(object : MediaSession.Callback() {
+                                  override fun onPlay() { onCmd?.invoke("natPlay()") }
+                                  override fun onPause() { onCmd?.invoke("natPause()") }
+                                  override fun onSkipToNext() { onCmd?.invoke("go(1)") }
+                                  override fun onSkipToPrevious() { onCmd?.invoke("prev()") }
+                                  override fun onSeekTo(pos: Long) { onCmd?.invoke("natSeek(" + (pos / 1000.0) + ")") }
+                              })
+                              m.isActive = true
+                              sess = m
+                          } catch (e: Exception) { }
               }
 
               override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
@@ -654,12 +694,35 @@ jobs:
                   val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "play") else Notification.Builder(this)
                   return b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(t)
                       .setContentText(line).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
+                      .setLargeIcon(s.big ?: s.cover).setVisibility(Notification.VISIBILITY_PUBLIC)
                       .addAction(act("prev", android.R.drawable.ic_media_previous, "Sebelumnya"))
                       .addAction(act("toggle", if (s.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, "Putar/jeda"))
                       .addAction(act("next", android.R.drawable.ic_media_next, "Berikutnya"))
-                      .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)).build()
+                      .setStyle(Notification.MediaStyle().setMediaSession(sess?.sessionToken).setShowActionsInCompactView(0, 1, 2)).build()
               }
 
+              private fun syncSession() {
+                  val m = sess ?: return
+                  try {
+                      val s = real
+                      val key = s.title + "|" + s.artist + "|" + s.dur + "|" + System.identityHashCode(s.big ?: s.cover)
+                      if (key != metaKey) {
+                          metaKey = key
+                          val b = MediaMetadata.Builder()
+                              .putString(MediaMetadata.METADATA_KEY_TITLE, if (s.title.isEmpty()) "Pemutar Lirik" else s.title)
+                              .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist)
+                              .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.dur * 1000).toLong())
+                          val bm = s.big ?: s.cover
+                          if (bm != null) b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bm)
+                          m.setMetadata(b.build())
+                      }
+                      val st = if (s.title.isEmpty()) PlaybackState.STATE_NONE else if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+                      val pos = (clock(s) - s.off).coerceAtLeast(0.0)
+                      val acts = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                          PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO
+                      m.setPlaybackState(PlaybackState.Builder().setActions(acts).setState(st, (pos * 1000).toLong(), s.rate.toFloat()).build())
+                  } catch (e: Exception) { }
+              }
               private fun shouldShow(): Boolean {
                   val now = SystemClock.elapsedRealtime()
                   if (!Settings.canDrawOverlays(this)) return false
@@ -672,7 +735,8 @@ jobs:
 
               fun refresh() {
                   val s = real
-                  val key = s.title + "|" + s.playing
+                  syncSession()
+                  val key = s.title + "|" + s.playing + "|" + System.identityHashCode(s.big ?: s.cover)
                   if (key != notifKey) {
                       notifKey = key
                       try { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(1, notif()) } catch (e: Exception) { }
@@ -744,7 +808,7 @@ jobs:
                   else WindowManager.LayoutParams.TYPE_PHONE
                   val p = WindowManager.LayoutParams(
                       w, dp(38f).toInt(), type,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                           WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                       PixelFormat.TRANSLUCENT
                   )
@@ -754,7 +818,12 @@ jobs:
                   p.y = maxOf(dp(4f).toInt(), (sbh - dp(38f).toInt()) / 2)
                   if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                   try {
-                      (getSystemService(WINDOW_SERVICE) as WindowManager).addView(v, p)
+                      try {
+                          (getSystemService(WINDOW_SERVICE) as WindowManager).addView(v, p)
+                      } catch (ex: Exception) {
+                          onCmd?.invoke("toast('Dynamic Island ditolak sistem. Aktifkan izin tampil di atas aplikasi lain dan pop-up latar belakang')")
+                          return
+                      }
                       island = v
                       lp = p
                   } catch (e: Exception) { }
@@ -772,6 +841,7 @@ jobs:
                   hideOv()
                   wl?.let { if (it.isHeld) it.release() }
                   inst = null
+                  try { sess?.release() } catch (e: Exception) { }
                   super.onDestroy()
               }
           }
@@ -811,6 +881,7 @@ jobs:
               private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT; textSize = 12f * den; color = Color.argb(150, 235, 235, 245) }
               private val big = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; textSize = 15f * den; color = Color.WHITE }
               private val fillP = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val strokeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * den }
               private val path = Path()
               private val rect = RectF()
 
@@ -984,7 +1055,7 @@ jobs:
               private fun drawOpen(c: Canvas, x: Float, y: Float) {
                   val s = dp(9f)
                   rect.set(x - s, y - s, x + s, y + s)
-                  val st = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2f); color = fillP.color }
+                  val st = strokeP.apply { color = fillP.color }
                   c.drawRoundRect(rect, dp(4f), dp(4f), st)
                   tri(c, x - s * 0.3f, y - s * 0.5f, x + s * 0.6f, y - s * 0.5f, x + s * 0.6f, y + s * 0.4f)
               }
@@ -992,6 +1063,7 @@ jobs:
               override fun onTouchEvent(e: MotionEvent): Boolean {
                   when (e.actionMasked) {
                       MotionEvent.ACTION_DOWN -> { downY = e.y; downX = e.x; return true }
+                      MotionEvent.ACTION_OUTSIDE -> { if (target > 0f) target = 0f; return true }
                       MotionEvent.ACTION_UP -> {
                           val dy = e.y - downY
                           if (dy < -dp(18f) && abs(e.x - downX) < dp(60f)) { onDismiss?.invoke(); return true }
@@ -1004,6 +1076,7 @@ jobs:
                                   rPlay.contains(x, y) -> onAction?.invoke("toggle")
                                   rNext.contains(x, y) -> onAction?.invoke("next")
                                   rOpen.contains(x, y) -> onAction?.invoke("open")
+                                  y < dp(38f) -> onAction?.invoke("open")
                                   else -> target = 0f
                               }
                           } else {
