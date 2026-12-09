@@ -475,6 +475,7 @@ jobs:
               @Volatile var cover: Bitmap? = null
               @Volatile var big: Bitmap? = null
               @Volatile var dur: Double = 0.0
+              @Volatile var ly: Boolean = false
               @Volatile var acc: Int = Color.parseColor("#FF7A93")
           }
 
@@ -527,6 +528,7 @@ jobs:
                       s.pos = o.optDouble("pos", 0.0)
                       s.rate = o.optDouble("rate", 1.0)
                       s.dur = o.optDouble("dur", 0.0)
+                      s.ly = o.optBoolean("ly", false)
                       s.stamp = SystemClock.elapsedRealtime()
                       ovEnabled = o.optBoolean("ov", true)
                       if (nt.isEmpty()) s.lines = emptyList()
@@ -683,6 +685,7 @@ jobs:
                   val s = real
                   val ls = s.lines
                   val i = lineAt(ls, clock(s))
+                  if (!s.ly) return s.artist
                   return ls.getOrNull(i)?.w?.joinToString(" ") ?: s.artist
               }
 
@@ -753,7 +756,7 @@ jobs:
                       val v = island
                       val s = real
                       val idx = lineAt(s, clock(s))
-                      if (idx != notifIdx) {
+                      if (s.ly && idx != notifIdx) {
                           notifIdx = idx
                           try { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(1, notif()) } catch (e: Exception) { }
                       }
@@ -884,6 +887,7 @@ jobs:
               private val strokeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * den }
               private val path = Path()
               private val rect = RectF()
+              private val pillR = RectF()
 
               private val rPrev = RectF()
               private val rPlay = RectF()
@@ -911,16 +915,26 @@ jobs:
                   val h = height.toFloat()
                   val rowH = dp(38f)
                   val rad = min(h / 2f, dp(19f) + (dp(30f) - dp(19f)) * ex)
-                  rect.set(0f, 0f, w, h)
+                  val pw = if (s.ly) w else dp(176f) + (w - dp(176f)) * ex
+                  val px = (w - pw) / 2f
+                  pillR.set(px, 0f, px + pw, h)
+                  rect.set(px, 0f, px + pw, h)
                   c.drawRoundRect(rect, rad, rad, bgP)
 
                   val cs = dp(26f)
-                  val cx = dp(8f)
+                  val cx = px + dp(8f)
                   val cy = (rowH - cs) / 2f
                   drawCover(c, s, cx, cy, cs)
-                  drawEq(c, s, w - dp(26f), rowH / 2f)
-                  drawLyric(c, s, cx + cs + dp(9f), w - dp(40f), rowH / 2f)
-                  if (ex > 0.03f) drawExpanded(c, s, w, rowH)
+                  drawEq(c, s, px + pw - dp(26f), rowH / 2f)
+                  if (s.ly) drawLyric(c, s, cx + cs + dp(9f), px + pw - dp(40f), rowH / 2f)
+                  if (ex > 0.03f) {
+                      c.save()
+                      path.reset()
+                      path.addRoundRect(pillR, rad, rad, Path.Direction.CW)
+                      c.clipPath(path)
+                      drawExpanded(c, s, w, rowH)
+                      c.restore()
+                  }
               }
 
               private fun drawCover(c: Canvas, s: Snap, x: Float, y: Float, size: Float) {
@@ -1062,7 +1076,10 @@ jobs:
 
               override fun onTouchEvent(e: MotionEvent): Boolean {
                   when (e.actionMasked) {
-                      MotionEvent.ACTION_DOWN -> { downY = e.y; downX = e.x; return true }
+                      MotionEvent.ACTION_DOWN -> {
+                          if (ex < 0.5f && !PlayerService.snap().ly && abs(e.x - width / 2f) > dp(92f)) return false
+                          downY = e.y; downX = e.x; return true
+                      }
                       MotionEvent.ACTION_OUTSIDE -> { if (target > 0f) target = 0f; return true }
                       MotionEvent.ACTION_UP -> {
                           val dy = e.y - downY
