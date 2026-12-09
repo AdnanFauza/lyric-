@@ -185,6 +185,31 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 :root[data-theme=light] .ln.on .w{--lo:color-mix(in srgb,var(--fg) 30%,transparent)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]) .ln.on .w{--lo:color-mix(in srgb,var(--fg) 30%,transparent)}}
 .foot .row .pill{padding:8px 13px}
+/* ===== Kartu Sedang Diputar ===== */
+#nc{position:absolute;inset:0;z-index:35;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 14px);background:var(--bg);overflow:hidden;animation:ncin .38s cubic-bezier(.2,.9,.3,1)}
+#nc[hidden]{display:none}
+@keyframes ncin{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+#nc .ncbg{position:absolute;inset:-20%;width:140%;height:140%;object-fit:cover;filter:blur(60px) saturate(1.5);opacity:.5;pointer-events:none}
+#nc .ncc{position:relative;width:100%;max-width:380px;display:grid;gap:14px;padding:20px 20px 18px;border-radius:44px;background:color-mix(in srgb,var(--bg) 52%,transparent);border:1px solid var(--line);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 20px 60px rgba(0,0,0,.28)}
+#nc .ncimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:26px;box-shadow:0 14px 36px rgba(0,0,0,.4);background:color-mix(in srgb,var(--fg) 12%,transparent)}
+#nc .nct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+#nc .nct>div:first-child{min-width:0;display:grid}
+#nc .tt{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nc .ta{font-size:17px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nc .eqb{display:flex;align-items:flex-end;gap:3px;height:20px;flex:none}
+#nc .eqb i{width:4px;height:5px;border-radius:2px;background:var(--acc);opacity:.9}
+#nc.pl .eqb i{animation:nceq .9s ease-in-out infinite}
+#nc .eqb i:nth-child(2){animation-delay:.15s}#nc .eqb i:nth-child(3){animation-delay:.3s}#nc .eqb i:nth-child(4){animation-delay:.45s}
+@keyframes nceq{0%,100%{height:5px}50%{height:20px}}
+#nc .bw{margin-top:0}
+#nc .nctr{display:flex;justify-content:center;align-items:center;gap:40px}
+#nc .pv,#nc .nx{width:56px;height:56px;display:grid;place-items:center;background:none;color:var(--fg)}
+#nc .pp{width:72px;height:72px}
+#nc .ncv{display:flex;align-items:center;gap:10px;color:var(--mut)}
+#nc .ncv svg{flex:none}
+#nc .ncf{display:flex;justify-content:center;gap:10px;margin-top:2px}
+#nc .ncx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2}
+@media(max-height:700px){#nc .ncimg{max-height:34vh;width:auto;justify-self:center}}
 </style></head><body>
  <div id="app">
  <div id="sb" aria-hidden="true"><span id="clk">9:41</span><span class="sbi"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2.3 0 4.4.9 6 2.4l1-1.1A10.6 10.6 0 0 0 8.5.8 10.6 10.6 0 0 0 1.5 3.6l1 1.1a8.9 8.9 0 0 1 6-2.4zm0 3.6c1.4 0 2.6.5 3.6 1.4l1-1.1a7.2 7.2 0 0 0-9.2 0l1 1.1c1-.9 2.2-1.4 3.6-1.4zm0 3.5c.7 0 1.3.3 1.8.7L8.5 12 6.7 10.1c.5-.4 1.1-.7 1.8-.7z"/></svg><svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.8" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg></span></div>
@@ -254,7 +279,15 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
   </div>
  </div>
  <div id="toast" role="status"></div>
- <div id="dlg" hidden><div class="dbox"><b id="dt"></b><p id="dp"></p><div class="row" id="db" style="justify-content:flex-end"></div></div></div>
+ <div id="nc" hidden role="dialog" aria-label="Sedang diputar"><img class="cv ncbg" alt=""><button class="ib ncx" id="ncx" data-i="x" data-z="22" aria-label="Tutup"></button>
+ <div class="ncc"><img class="cv ncimg" alt="">
+  <div class="nct"><div><b class="tt">Belum ada lagu</b><small class="ta"></small></div><div class="eqb" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+  <div class="bw"><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="tm"><span class="c1">0:00</span><span class="cr">-0:00</span></div></div>
+  <div class="nctr"><button class="pv" data-i="prev" data-z="36" aria-label="Sebelumnya"></button><button class="pp" data-z="36" aria-label="Putar atau jeda"></button><button class="nx" data-i="next" data-z="36" aria-label="Berikutnya"></button></div>
+  <div class="ncv"><span data-i="vol0" data-z="18"></span><input type="range" id="ncvol" min="0" max="100" value="100" aria-label="Volume"><span data-i="vol1" data-z="18"></span></div>
+  <div class="ncf"><button class="pill" id="nccast" data-i="cast" data-z="18">Cast</button></div>
+ </div></div>
+<div id="dlg" hidden><div class="dbox"><b id="dt"></b><p id="dp"></p><div class="row" id="db" style="justify-content:flex-end"></div></div></div>
  <div id="selbar" hidden><span id="selc">0 baris dipilih</span><button class="pill" id="selx">Batal</button><button class="pill ico" id="selcp" data-i="copy" data-z="18" aria-label="Salin lirik"></button><button class="pill pri" id="selb">Bagikan</button></div>
  <div id="shr" hidden>
   <div class="top"><b>Bagikan lirik</b><button class="pill" id="shx">Tutup</button></div>
@@ -572,7 +605,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 })(typeof window !== 'undefined' ? window : globalThis);
 
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),isl=$('#isl'),lyr=$('#lyr');
-const I={cast:'M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z',sun:'M12 7a5 5 0 100 10 5 5 0 000-10zM2 13h2a1 1 0 000-2H2a1 1 0 000 2zm18 0h2a1 1 0 000-2h-2a1 1 0 000 2zM11 2v2a1 1 0 002 0V2a1 1 0 00-2 0zm0 18v2a1 1 0 002 0v-2a1 1 0 00-2 0zM5.99 4.58a1 1 0 00-1.41 1.41l1.06 1.06a1 1 0 001.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 00-1.41 1.41l1.06 1.06a1 1 0 001.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 00-1.41-1.41l-1.06 1.06a1 1 0 001.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 00-1.41-1.41l-1.06 1.06a1 1 0 001.41 1.41l1.06-1.06z',play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',prev:'M11 6v12L2.5 12zM21.5 6v12L13 12z',next:'M13 6v12l8.5-6zM3 6v12l8.5-6z',plus:'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',list:'M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z',chat:'M4 4h16v12H8l-4 4z',shuffle:'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',repeat:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',repeat1:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z',moon:'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',x:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',heart0:'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',spark:'M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM6 14l.7 2 2 .7-2 .7L6 19.5l-.7-2-2-.7 2-.7L6 14z',copy:'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'};
+const I={vol0:'M7 9v6h4l5 5V4l-5 5H7z',vol1:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',cast:'M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z',sun:'M12 7a5 5 0 100 10 5 5 0 000-10zM2 13h2a1 1 0 000-2H2a1 1 0 000 2zm18 0h2a1 1 0 000-2h-2a1 1 0 000 2zM11 2v2a1 1 0 002 0V2a1 1 0 00-2 0zm0 18v2a1 1 0 002 0v-2a1 1 0 00-2 0zM5.99 4.58a1 1 0 00-1.41 1.41l1.06 1.06a1 1 0 001.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 00-1.41 1.41l1.06 1.06a1 1 0 001.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 00-1.41-1.41l-1.06 1.06a1 1 0 001.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 00-1.41-1.41l-1.06 1.06a1 1 0 001.41 1.41l1.06-1.06z',play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',prev:'M11 6v12L2.5 12zM21.5 6v12L13 12z',next:'M13 6v12l8.5-6zM3 6v12l8.5-6z',plus:'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',list:'M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z',chat:'M4 4h16v12H8l-4 4z',shuffle:'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',repeat:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',repeat1:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z',moon:'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',x:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',heart0:'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',spark:'M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM6 14l.7 2 2 .7-2 .7L6 19.5l-.7-2-2-.7 2-.7L6 14z',copy:'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'};
 const ic=(n,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 $$('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.i,+e.dataset.z||24)));
 [...$('.big').children].forEach((e,i)=>e.style.setProperty('--k',i));
@@ -624,17 +657,29 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('s');clear
 const unlock=()=>{try{ctx=ctx||new AC();if(ctx.state!=='running')ctx.resume()}catch(e){}};
 ['pointerdown','keydown','touchend'].forEach(n=>document.addEventListener(n,unlock,{passive:true}));
 /* Elemen media: satu per lagu supaya spektrum nyata tidak membisukan sumber lintas-origin */
-function bind(e){e.onplay=()=>{if(ctx&&ctx.state==='suspended')ctx.resume();setIsl()};e.onpause=()=>{setIsl();tick();if(want&&document.hidden)resumeTry(0)};
+function bind(e){try{e.volume=VOL}catch(x){};e.onplay=()=>{if(ctx&&ctx.state==='suspended')ctx.resume();setIsl()};e.onpause=()=>{setIsl();tick();if(want&&document.hidden)resumeTry(0)};
  e.onseeked=e.onloadedmetadata=()=>{const t=T[cur];if(t&&t.rs&&e.duration){const r=t.rs;t.rs=0;try{e.currentTime=r}catch(x){}}tick();ps();natState()};
  e.onended=nextEnd;
  e.onerror=()=>{const t=T[cur];if(t&&t.online&&!t.nocors){t.nocors=true;mk(t);v.play().catch(()=>{});return}toast('Lagu tidak bisa diputar. Format atau sumbernya tidak didukung')}}
 function mk(t){const keep=t.yt&&ytA&&v===ytA&&ytA.ready&&!ytA.dead;if(v&&!keep){if(v===ytA)ytA=null;v.onplay=v.onpause=v.onseeked=v.onloadedmetadata=v.onended=v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.remove()}
  an=null;real=false;zero=0;
+ if(t.yt&&hasNat()&&!t._noya){mkYA(t);return}
  if(t.yt){t.nocors=true;v=mkYT(t);bind(v);return}
  const e=document.createElement('audio');e.playsInline=true;e.preload='auto';e.style.display='none';
  if(t.online&&!t.nocors)e.crossOrigin='anonymous';
  bind(e);e.defaultPlaybackRate=SP;e.src=t.url;document.body.append(e);v=e;
  if(!(t.online&&t.nocors)&&ctx&&ctx.state==='running')try{const s=ctx.createMediaElementSource(e);an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.55;s.connect(an);an.connect(ctx.destination);buf=new Uint8Array(an.frequencyBinCount);real=true}catch(x){an=null}}
+/* YouTube di APK: unduh aliran audio lewat jaringan native lalu putar di <audio>. Iframe dijeda Android saat aplikasi di latar. */
+async function yaSrc(t){if(t._yu)return{u:t._yu};const r=await ytInner(t.yt),ab=await fetchBin(r.url,{'User-Agent':r.ua});
+ if(!ab||ab.byteLength<20000)throw new Error('audio kosong');t._raw=ab;t._yu=URL.createObjectURL(new Blob([ab],{type:'audio/mp4'}));return{u:t._yu,vd:r.vd}}
+function mkYA(t){const e=document.createElement('audio');e.playsInline=true;e.preload='auto';e.style.display='none';t.nocors=true;
+ bind(e);e.defaultPlaybackRate=SP;document.body.append(e);v=e;
+ const back=()=>{if(v!==e)return;t._noya=true;mk(t);if(want)v.play().catch(()=>{})};
+ e.onerror=()=>{if(!e._ok)return back();toast('Lagu tidak bisa diputar. Format atau sumbernya tidak didukung')};
+ if(!t._yu)toast('Menyiapkan audio...');
+ yaSrc(t).then(o=>{if(v!==e)return;
+  if(t.pending&&o.vd&&o.vd.title){t.pending=false;t.title=o.vd.title;t.artist=(o.vd.author||'').replace(/ - Topic$/,'');fix(t);meta(t);ms();drawQ();if(T[cur]===t&&!L.lines.length)autoLyr(t)}
+  e._ok=1;e.src=o.u;try{e.playbackRate=SP}catch(x){}if(want)e.play().catch(()=>{})}).catch(()=>back())}
 /* YouTube lewat IFrame Player resmi: kontrol dibungkus agar sama dengan elemen media biasa */
 let ytP=null;
 const ytLoad=()=>ytP||(ytP=new Promise(r=>{if(window.YT&&YT.Player)return r();window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)}));
@@ -646,6 +691,7 @@ function mkYT(t){
  const a={paused:true,ready:false,want:false,dead:false,p:null,ls:[],t:t,pr:SP,
   get currentTime(){if(!this.ready)return 0;const c=this.p.getCurrentTime()||0,n=performance.now();if(this.paused){this._s=null;return c}if(!this._s||c!==this._s.c)this._s={c,n};return c+Math.min(.3,(n-this._s.n)/1000*(this.pr||1))},set currentTime(x){if(this.ready)this.p.seekTo(x,true)},
   get duration(){return this.ready?(this.p.getDuration()||0):0},
+  get volume(){return this._vol==null?1:this._vol},set volume(x){this._vol=x;if(this.ready)try{this.p.setVolume(x*100)}catch(e){}},
   get playbackRate(){return this.pr},set playbackRate(x){this.pr=x;if(this.ready)try{this.p.setPlaybackRate(x)}catch(e){}},
   play(){if(this.ready)this.p.playVideo();else this.want=true;return Promise.resolve()},pause(){this.want=false;if(this.ready)this.p.pauseVideo()},
   addEventListener(n,f){this.ls.push(f)},removeAttribute(){},load(){},
@@ -654,7 +700,7 @@ function mkYT(t){
  const fin=()=>{const t=a.t;if(!t||!t.pending)return;const d=a.p.getVideoData()||{};if(!d.title)return;t.pending=false;t.title=d.title;t.artist=(d.author||'').replace(/ - Topic$/,'');fix(t);meta(t);ms();drawQ();if(T[cur]===t&&!L.lines.length)autoLyr(t)};
  ytLoad().then(()=>{if(a.dead)return;const pv={playsinline:1,controls:0,rel:0,fs:0,disablekb:1,iv_load_policy:3};if(/^https?:/.test(location.protocol))pv.origin=location.origin;
   a.p=new YT.Player(inner,{videoId:t.yt,width:200,height:200,playerVars:pv,events:{
-   onReady:()=>{a.ready=true;fin();a.ls.splice(0).forEach(f=>f());try{a.p.setPlaybackRate(SP)}catch(e){}const r=a.t&&a.t.rs;if(r){a.t.rs=0;a.p.seekTo(r,true)}tick();if(a.want){a.want=false;a.p.playVideo();setTimeout(()=>{if(a.paused&&!a.dead)toast('Ketuk tombol putar untuk memulai')},2200)}},
+   onReady:()=>{a.ready=true;if(a._vol!=null)try{a.p.setVolume(a._vol*100)}catch(e){}fin();a.ls.splice(0).forEach(f=>f());try{a.p.setPlaybackRate(SP)}catch(e){}const r=a.t&&a.t.rs;if(r){a.t.rs=0;a.p.seekTo(r,true)}tick();if(a.want){a.want=false;a.p.playVideo();setTimeout(()=>{if(a.paused&&!a.dead)toast('Ketuk tombol putar untuk memulai')},2200)}},
    onStateChange:e=>{const s=e.data;if(s===1){a.paused=false;fin();a.onplay&&a.onplay()}else if(s===2||s===5){a.paused=true;a.onpause&&a.onpause()}else if(s===0){a.paused=true;a.onended&&a.onended()}},
    onError:()=>{toast('Video ini tidak boleh diputar di luar YouTube');if(cur<T.length-1)go(1)}}})});
  return a}
@@ -672,7 +718,7 @@ function add(fs){const n=T.length;let lrc=null;
  if(lrc)lrc.text().then(s=>{if(cur<0)return toast('Tambah lagu dulu, lalu pasang liriknya');applyLyr(s);toast('Lirik terpasang')});
 }
 function addOn(t){t.online=true;fix(t);T.push(t);drawQ();load(T.length-1);closeSh()}
-function load(i,pl=true){cur=i;const t=T[i];syCancel();CAL=null;T.forEach(x=>{if(x!==t)x._raw=null});
+function load(i,pl=true){cur=i;const t=T[i];syCancel();CAL=null;T.forEach(x=>{if(x!==t){x._raw=null;if(x._yu){try{URL.revokeObjectURL(x._yu)}catch(e){}x._yu=null}}});
  if(t.res&&!t.yt&&!t.url){resolveAndLoad(i,pl);return}
  mk(t);act=-1;meta(t);
  let s='';try{s=localStorage.getItem('lrc:'+t.key)||''}catch(e){}
@@ -688,7 +734,7 @@ function cover(t){if(t.f&&!t.idd){t.idd=1;readTags(t)}if(t.cover)return setCover
   w.onerror=art}else art()}
 function setCover(u){$$('.cv').forEach(i=>i.src=u);natCover(u);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.drawImage(im,0,0,1,1);const d=g.getImageData(0,0,1,1).data;document.documentElement.style.setProperty('--tint',`rgb(${d[0]},${d[1]},${d[2]})`);TC=[d[0],d[1],d[2]];acc(d[0],d[1],d[2]);natCover(u)}catch(e){}};im.src=u}
 function acc(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,sa=0;if(mx!==mn){const d=mx-mn;sa=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}const sat=Math.max(sa*100,55),lg=isLight()?40:64;ACC=`hsl(${h.toFixed(0)} ${sat.toFixed(0)}% ${lg}%)`;const sty=document.documentElement.style;sty.setProperty('--acc',ACC);sty.setProperty('--acci',`hsl(${h.toFixed(0)} ${sat.toFixed(0)}% 64%)`);ACCX=hx(h,sat,64)}
-function ms(){if(!('mediaSession' in navigator)||cur<0)return;const t=T[cur],ly=ST.ml&&L.sync&&act>=0?(L.lines[act].x||''):'';
+function ms(){if(!('mediaSession' in navigator)||cur<0)return;const t=T[cur],ly=ST.il&&L.sync&&act>=0?(L.lines[act].x||''):'';
  try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:ly||t.artist||'',album:ly?(t.artist||''):'',artwork:t.cover&&!t.cover.startsWith('data:')?[{src:t.cover}]:t.cover?[{src:t.cover,sizes:'200x200',type:'image/jpeg'}]:[]})}catch(e){}}
 function go(d){if(!T.length)return;if(SH&&d>0&&T.length>1){let k;do k=Math.floor(Math.random()*T.length);while(k===cur);return load(k)}load((cur+d+T.length)%T.length)}
 function prev(){v.currentTime>3?v.currentTime=0:go(-1)}
@@ -719,7 +765,7 @@ function dur(){return new Promise(r=>{if(v.duration)return r(v.duration);v.addEv
 function mark(){lyr.querySelectorAll('.on,.pv,.nx').forEach(e=>e.classList.remove('on','pv','nx'));const p=lyr.children[act];
  lyr.children[act-1]?.classList.add('pv');lyr.children[act+1]?.classList.add('nx');aw=null;cwi=-1;
  if(p&&p.classList){p.classList.add('on');aw=[...p.querySelectorAll('.w')];if(!selMode&&Date.now()-ut>3500)lyr.scrollTo({top:p.offsetTop-lyr.clientHeight*.3,behavior:'smooth'})}
- line(act>=0?(L.lines[act].x||'♪'):T[cur]?T[cur].title:'',act>=0&&L.sync?act:-1);if(ST.ml)ms()}
+ line(act>=0?(L.lines[act].x||'♪'):T[cur]?T[cur].title:'',act>=0&&L.sync?act:-1);if(ST.il)ms()}
 function paint(a,W,x){let c=-1;for(let k=0;k<a.length;k++){const w=W[k];if(!w)continue;const p=x<=w.t0?0:x>=w.t1?1:(x-w.t0)/(w.t1-w.t0),q=p.toFixed(3);if(a[k]._p!==q){a[k]._p=q;a[k].style.setProperty('--p',q);a[k].classList.toggle('sg',p>=1)}if(x>=w.t0&&x<w.t1)c=k}return c}
 function followIsl(el){const il=$('#il'),i=el.parentNode;if(!i||!i.classList.contains('fl'))return;const max=i.offsetWidth-il.clientWidth+14;if(max<=4){i.style.transform='';return}const c=el.offsetLeft+el.offsetWidth/2;i.style.transform=`translateX(${-Math.max(0,Math.min(max,c-il.clientWidth/2))}px)`}
 function nat(){natState()}
@@ -787,17 +833,27 @@ $('#nwb').onclick=async()=>{const t=T[cur];if(!t)return toast('Putar lagu dulu')
  try{const d=t.d||await dur(),ne=await neLyr({title:E.cleanTitle(t.title),artist:E.mainArtist(t.artist||''),dur:d||0});
   if(T[cur]!==t)return;if(!ne)return toast('Lirik kata per kata tidak tersedia untuk lagu ini');useNe(t,ne);closeSh();toast('Lirik kata per kata terpasang')}
  catch(e){toast('Tidak bisa menghubungi sumber lirik')}};
+/* ---------- Kartu Sedang Diputar ---------- */
+let VOL=1;
+function ncSync(){const n=$('#nc');if(!n)return;n.classList.toggle('pl',!v.paused)}
+function openNC(){if(cur<0)return openSh('s');$('#nc').hidden=false;ncSync();tick()}
+function closeNC(){$('#nc').hidden=true}
+$('#ncx').onclick=closeNC;
+$('#nccast').onclick=()=>$('#bcast').click();
+$('#ncvol').oninput=e=>{VOL=e.target.value/100;e.target.style.setProperty('--p',e.target.value+'%');try{v.volume=VOL}catch(x){}};
+$('#ncvol').style.setProperty('--p','100%');
+$('.meta').onclick=e=>{if(e.composedPath().some(n=>n.tagName==='BUTTON'))return;openNC()};
 /* ---------- Cast ---------- */
 $('#bcast').onclick=async()=>{const t=T[cur];
  if(window.Android&&Android.cast){const r=await dlg('Cast','Cast layar menampilkan lirik dan suara di TV atau Chromecast. Output suara memilih speaker atau Bluetooth.',['Batal','Output suara','Cast layar']);if(r===2)Android.cast('screen');else if(r===1)Android.cast('audio');return}
  if(v&&v.remote&&v.remote.prompt&&!(t&&t.yt)){try{await v.remote.prompt()}catch(e){toast('Tidak ada perangkat Cast yang ditemukan')}return}
  toast('Di browser: buka menu Chrome lalu pilih Cast untuk tab ini')};
-function setIsl(){if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=v.paused?'paused':'playing'}catch(e){}const s=cur<0?'idle':open?'open':(L.sync&&!v.paused)?'lyric':'compact';isl.dataset.s=s;$$('.pp').forEach(e=>e.innerHTML=ic(v.paused?'play':'pause',+e.dataset.z||24));if(cur>=0&&act<0)line(T[cur].title);kaSync();wlSync();ps();nat();run()}
+function setIsl(){ncSync();if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=v.paused?'paused':'playing'}catch(e){}const s=cur<0?'idle':open?'open':(ST.il&&L.sync&&!v.paused)?'lyric':'compact';isl.dataset.s=s;$$('.pp').forEach(e=>e.innerHTML=ic(v.paused?'play':'pause',+e.dataset.z||24));if(cur>=0&&act<0)line(T[cur].title);kaSync();wlSync();ps();nat();run()}
 /* Kontrol */
 $$('.sk').forEach(r=>{r.oninput=()=>{drag=true;if(v.duration)v.currentTime=r.value/1000*v.duration;r.style.setProperty('--p',r.value/10+'%')};r.onchange=()=>{drag=false;tick()}});
 $$('.pp').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle()});
 $$('.pv').forEach(b=>b.onclick=e=>{e.stopPropagation();prev()});$$('.nx').forEach(b=>b.onclick=e=>{e.stopPropagation();go(1)});
-isl.onclick=()=>{if(cur<0)return openSh('s');if(isl.dataset.s!=='open'){open=true;setIsl()}};
+isl.onclick=()=>{if(cur<0)return openSh('s');openNC()};
 $('#bi').onclick=e=>{e.stopPropagation();open=false;setIsl()};
 document.addEventListener('click',e=>{if(open&&!isl.contains(e.target)){open=false;setIsl()}});
 lyr.onclick=e=>{if(lpFired){lpFired=false;return}const p=e.target.closest('.ln');if(selMode){if(p)selTog(+p.dataset.i);return}if(p&&L.sync){ut=0;v.currentTime=Math.max(0,L.lines[+p.dataset.i].t-L.off);if(v.paused)v.play().catch(()=>{})}
@@ -1136,7 +1192,7 @@ function dlg(t,p,btns){return new Promise(res=>{$('#dt').textContent=t;$('#dp').
 
 /* ---------- Jembatan ke aplikasi Android ---------- */
 function hasN(){return !!(window.Android&&Android.update)}
-function natState(){if(!hasN())return;try{const t=T[cur],ct=v.currentTime||0;Android.update(JSON.stringify({t:t?t.title:'',a:t?t.artist||'':'',p:!!t&&!v.paused,pos:+ct.toFixed(3),rate:SP||1,dur:isFinite(v.duration)?v.duration:0,ov:ST.ov!==false}));nLast=Date.now()}catch(e){}}
+function natState(){if(!hasN())return;try{const t=T[cur],ct=v.currentTime||0;Android.update(JSON.stringify({t:t?t.title:'',a:t?t.artist||'':'',p:!!t&&!v.paused,pos:+ct.toFixed(3),rate:SP||1,dur:isFinite(v.duration)?v.duration:0,ov:ST.ov!==false,ly:ST.il===true}));nLast=Date.now()}catch(e){}}
 function natLyrics(){if(!hasN()||!Android.lyrics)return;try{Android.lyrics(JSON.stringify({id:++lyPush,off:L.off,lines:L.sync?L.lines.map((l,i)=>({t:+l.t.toFixed(3),w:words(i).map(w=>[w.x,+w.t0.toFixed(3),+w.t1.toFixed(3)])})):[]}))}catch(e){}}
 function natCover(u){if(!(window.Android&&Android.cover))return;try{Android.cover(u||'',ACCX)}catch(e){}}
 function hx(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))),c=n=>Math.round(255*f(n)).toString(16).padStart(2,'0');return '#'+c(0)+c(8)+c(4)}
@@ -1229,7 +1285,7 @@ async function ytInner(id){
   const body=JSON.stringify({videoId:id,contentCheckOk:true,racyCheckOk:true,context:{client:{clientName:c.n,clientVersion:c.cv,hl:'en',gl:'US',...c.x}}});
   const j=JSON.parse(await natReq('http','https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false',{'Content-Type':'application/json','User-Agent':c.ua,'X-YouTube-Client-Name':String(c.id),'X-YouTube-Client-Version':c.cv},body,15000));
   const f=((j.streamingData||{}).adaptiveFormats||[]).filter(x=>x.url&&/^audio\/mp4/.test(x.mimeType||'')).sort((x,y)=>(x.bitrate||0)-(y.bitrate||0));
-  const b=f.find(x=>(x.bitrate||0)>=40000)||f[0];if(b)return{url:b.url,ua:c.ua}}catch(e){}}
+  const b=f.find(x=>(x.bitrate||0)>=40000)||f[0];if(b)return{url:b.url,ua:c.ua,vd:j.videoDetails||{}}}catch(e){}}
  throw new Error('innertube')}
 async function ytAudio(t){
  try{const r=await ytInner(t.yt);return await fetchBin(r.url,{'User-Agent':r.ua})}catch(e){}
@@ -1346,9 +1402,9 @@ $('#aib').onclick=()=>{const t=T[cur];if(!t)return toast('Putar lagu dulu');sync
 
 /* ---------- Pengaturan baru ---------- */
 function drawSyc(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button data-k="${a[0]}" aria-pressed="${on(a[0])}">${a[1]}</button>`).join('');
- row('syc',[['auto','Cek waktu lirik dari audio'],['aiAuto','Sinkron AI otomatis'],['ov','Pulau di luar aplikasi']],k=>!!ST[k]);
+ row('syc',[['auto','Cek waktu lirik dari audio'],['aiAuto','Sinkron AI otomatis'],['ov','Pulau di luar aplikasi'],['il','Lirik di pulau dan notifikasi']],k=>!!ST[k]);
  row('aic',[['base','Akurat · base ±80 MB'],['tiny','Cepat · tiny ±40 MB']],k=>ST.aiModel===k)}
-pick('syc',k=>{ST[k]=!ST[k];svS();drawSyc();if(k==='ov')natState();if(k==='aiAuto'&&ST.aiAuto&&!aiConsent())toast('Model AI diunduh saat pertama dipakai')});
+pick('syc',k=>{ST[k]=!ST[k];svS();drawSyc();if(k==='ov'||k==='il'){natState();setIsl();ms()}if(k==='aiAuto'&&ST.aiAuto&&!aiConsent())toast('Model AI diunduh saat pertama dipakai')});
 pick('aic',k=>{ST.aiModel=k;svS();drawSyc()});
 $('#tisl').onclick=()=>{if(window.Android&&Android.testIsland){const r=Android.testIsland();toast(r?'Dynamic Island tampil sebentar di atas layar':'Aktifkan izin "Tampil di atas aplikasi lain" dulu')}else toast('Dynamic Island luar aplikasi hanya ada di aplikasi APK')};
 $('#clc').onclick=async()=>{if(await dlg('Bersihkan cache','Hapus lirik tersimpan, offset, dan hasil sinkron AI untuk semua lagu? Favorit dan antrean tetap ada.',['Batal','Hapus'])!==1)return;
