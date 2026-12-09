@@ -513,6 +513,9 @@ jobs:
                   var inst: PlayerService? = null
                   @Volatile var bg = false
                   @Volatile var ovEnabled = true
+                  @Volatile var ovY = 0
+                  @Volatile var ovX = 0
+                  @Volatile var ovW = 100
                   @Volatile var dismissed = false
                   @Volatile var pausedAt = 0L
                   @Volatile var demo: Snap? = null
@@ -559,6 +562,9 @@ jobs:
                       s.ly = o.optBoolean("ly", false)
                       s.stamp = SystemClock.elapsedRealtime()
                       ovEnabled = o.optBoolean("ov", true)
+                      ovY = o.optInt("oy", 0).coerceIn(-40, 120)
+                      ovX = o.optInt("ox", 0).coerceIn(-200, 200)
+                      ovW = o.optInt("ow", 100).coerceIn(60, 130)
                       if (nt.isEmpty()) s.lines = emptyList()
                       val app = c.applicationContext
                       main.post {
@@ -790,6 +796,7 @@ jobs:
                       }
                       if (v != null) {
                           tickN++
+                          if (tickN % 8 == 0) applyPos()
                           if (v.ex != v.target) {
                               v.ex += (v.target - v.ex) * 0.32f
                               if (Math.abs(v.target - v.ex) < 0.01f) v.ex = v.target
@@ -806,6 +813,23 @@ jobs:
                       } else if (s.playing && bg) {
                           main.postDelayed(this, 250)
                       }
+                  }
+              }
+
+              private fun applyPos() {
+                  val v = island ?: return
+                  val l = lp ?: return
+                  val sw = resources.displayMetrics.widthPixels
+                  val bw = minOf(dp(344f).toInt(), sw - dp(24f).toInt())
+                  val nw = (bw * ovW / 100f).toInt().coerceIn(dp(200f).toInt(), sw)
+                  val rid = resources.getIdentifier("status_bar_height", "dimen", "android")
+                  val sbh = if (rid > 0) resources.getDimensionPixelSize(rid) else dp(24f).toInt()
+                  val by = maxOf(dp(4f).toInt(), (sbh - dp(38f).toInt()) / 2)
+                  val ny = by + dp(ovY.toFloat()).toInt()
+                  val nx = dp(ovX.toFloat()).toInt()
+                  if (l.width != nw || l.y != ny || l.x != nx) {
+                      l.width = nw; l.y = ny; l.x = nx
+                      try { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, l) } catch (e: Exception) { }
                   }
               }
 
@@ -857,6 +881,7 @@ jobs:
                       }
                       island = v
                       lp = p
+                      applyPos()
                   } catch (e: Exception) { }
               }
 
