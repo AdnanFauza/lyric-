@@ -15,7 +15,7 @@ jobs:
       - name: Tulis proyek Android
         run: |
           set -e
-          mkdir -p app-build/app/src/main/assets app-build/app/src/main/res/xml app-build/app/src/main/java/app/pemutar
+          mkdir -p app-build/app/src/main/assets app-build/app/src/main/res/xml app-build/app/src/main/res/drawable app-build/app/src/main/res/mipmap-anydpi app-build/app/src/main/res/mipmap-anydpi-v26 app-build/app/src/main/java/app/pemutar
           cat > app-build/build.gradle <<'EOF'
           plugins {
               id 'com.android.application' version '8.5.2' apply false
@@ -37,7 +37,7 @@ jobs:
           android {
               namespace 'app.pemutar'
               compileSdk 34
-              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 2; versionName '2.0' }
               compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = '17' }
           }
@@ -54,7 +54,7 @@ jobs:
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
               <uses-permission android:name="android.permission.WAKE_LOCK"/>
               <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-              <application android:label="Pemutar Lirik"
+              <application android:label="Pemutar Lirik" android:icon="@mipmap/ic_launcher"
                   android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:allowBackup="true">
                   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
                       android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize|screenLayout">
@@ -76,30 +76,109 @@ jobs:
               <cache-path name="share" path="share/"/>
           </paths>
           EOF
+          cat > app-build/app/src/main/res/drawable/ic_launcher_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FF2A2150" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#FF3B2A73" android:pathData="M0,0h108v54h-108z"/>
+          </vector>
+          EOF
+          cat > app-build/app/src/main/res/drawable/ic_launcher_fg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFF7A93" android:pathData="M60,30 L60,58 A8,7 0 1,0 66,64 L66,40 L78,43 L78,34 Z"/>
+              <path android:fillColor="#FFFFFFFF" android:pathData="M30,66 h26 v4 h-26 z"/>
+              <path android:fillColor="#99FFFFFF" android:pathData="M30,75 h40 v4 h-40 z"/>
+          </vector>
+          EOF
+          cat > app-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg"/>
+              <foreground android:drawable="@drawable/ic_launcher_fg"/>
+          </adaptive-icon>
+          EOF
+          cat > app-build/app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_bg"/>
+              <item android:drawable="@drawable/ic_launcher_fg"/>
+          </layer-list>
+          EOF
           cat > app-build/app/src/main/java/app/pemutar/MainActivity.kt <<'EOF'
           package app.pemutar
 
           import android.Manifest
           import android.app.Activity
+          import android.content.ContentValues
           import android.content.Intent
           import android.content.pm.PackageManager
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.os.Environment
           import android.os.PowerManager
+          import android.provider.MediaStore
           import android.provider.Settings
           import android.util.Base64
-          import android.webkit.*
+          import android.webkit.JavascriptInterface
+          import android.webkit.ValueCallback
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
           import androidx.core.content.FileProvider
           import androidx.webkit.WebViewAssetLoader
+          import org.json.JSONObject
           import java.io.File
+          import java.io.FileOutputStream
+          import java.net.HttpURLConnection
+          import java.net.URL
 
           class MainActivity : Activity() {
               private lateinit var web: WebView
               private var fileCb: ValueCallback<Array<Uri>>? = null
+              private var upName = "file"
+              private var upMime = "application/octet-stream"
+              private var upFile: File? = null
+              private var upOut: FileOutputStream? = null
+
+              private fun js(code: String) {
+                  runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(code, null) }
+              }
+
+              private fun notifyJs(kind: String, ok: Boolean, msg: String) {
+                  val o = JSONObject()
+                  o.put("ok", ok)
+                  o.put("msg", msg)
+                  js("window.onNative&&window.onNative(" + JSONObject.quote(kind) + "," + JSONObject.quote(o.toString()) + ")")
+              }
+
+              private fun headers(cn: HttpURLConnection, hj: String) {
+                  cn.setRequestProperty("User-Agent", "PemutarLirik/2.0 (Android)")
+                  try {
+                      val h = JSONObject(hj)
+                      val it = h.keys()
+                      while (it.hasNext()) {
+                          val k = it.next()
+                          cn.setRequestProperty(k, h.getString(k))
+                      }
+                  } catch (e: Exception) { }
+              }
+
+              private fun safeName(n: String): String {
+                  val c = n.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim()
+                  return if (c.isEmpty()) "file" else c
+              }
 
               inner class Bridge {
                   @JavascriptInterface fun update(j: String) = PlayerService.push(this@MainActivity, j)
+
+                  @JavascriptInterface fun lyrics(j: String) = PlayerService.setLyrics(j)
+
+                  @JavascriptInterface fun cover(url: String, acc: String) = PlayerService.setCover(url, acc)
 
                   @JavascriptInterface fun perm(): String {
                       val n = Build.VERSION.SDK_INT < 33 ||
@@ -117,32 +196,173 @@ jobs:
                               startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                           } else if (w == "battery") {
                               startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                          } else if (w == "settings") {
+                              startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                           }
                       }
                   }
 
+                  @JavascriptInterface fun testIsland(): Boolean {
+                      if (!Settings.canDrawOverlays(this@MainActivity)) return false
+                      PlayerService.test(this@MainActivity)
+                      return true
+                  }
+
                   @JavascriptInterface fun shareImage(b64: String) {
                       try {
-                          val dir = File(cacheDir, "share").apply { mkdirs() }
-                          val f = File(dir, "lirik_${System.currentTimeMillis()}.png")
+                          val f = File(File(cacheDir, "share").apply { mkdirs() }, "lirik_${System.currentTimeMillis()}.png")
                           f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
-                          val uri = FileProvider.getUriForFile(this@MainActivity, "app.pemutar.fp", f)
-                          val i = Intent(Intent.ACTION_SEND).apply {
-                              type = "image/png"
-                              putExtra(Intent.EXTRA_STREAM, uri)
-                              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                          }
-                          runOnUiThread { startActivity(Intent.createChooser(i, "Bagikan lirik")) }
+                          shareFile(f, "image/png")
                       } catch (e: Exception) { }
                   }
+
+                  @JavascriptInterface fun fileBegin(name: String, mime: String) {
+                      try {
+                          upOut?.close()
+                          val dir = File(cacheDir, "share").apply { mkdirs() }
+                          upName = safeName(name)
+                          upMime = mime
+                          val nf = File(dir, "up_" + System.currentTimeMillis() + "_" + upName)
+                          upFile = nf
+                          upOut = FileOutputStream(nf)
+                      } catch (e: Exception) { upOut = null }
+                  }
+
+                  @JavascriptInterface fun fileChunk(b64: String) {
+                      try { upOut?.write(Base64.decode(b64, Base64.DEFAULT)) } catch (e: Exception) { }
+                  }
+
+                  @JavascriptInterface fun fileEnd(mode: String) {
+                      val f = upFile
+                      try { upOut?.close() } catch (e: Exception) { }
+                      upOut = null
+                      if (f == null || !f.exists() || f.length() == 0L) {
+                          notifyJs("file", false, "Gagal menyiapkan file")
+                          return
+                      }
+                      if (mode == "save") {
+                          Thread {
+                              try {
+                                  val where = saveToStore(f, upName, upMime)
+                                  notifyJs("file", true, where)
+                              } catch (e: Exception) {
+                                  runOnUiThread { shareFile(f, upMime) }
+                                  notifyJs("file", false, "Penyimpanan langsung gagal, pilih tujuan di lembar bagikan")
+                              }
+                          }.start()
+                      } else {
+                          runOnUiThread { shareFile(f, upMime) }
+                      }
+                  }
+
+                  @JavascriptInterface fun http(id: Int, url: String, hj: String, body: String) {
+                      Thread {
+                          var status = 0
+                          var out = ""
+                          try {
+                              val cn = URL(url).openConnection() as HttpURLConnection
+                              cn.connectTimeout = 10000
+                              cn.readTimeout = 15000
+                              headers(cn, hj)
+                              if (body.isNotEmpty()) {
+                                  cn.requestMethod = "POST"
+                                  cn.doOutput = true
+                                  cn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                              }
+                              status = cn.responseCode
+                              val st = if (status in 200..299) cn.inputStream else cn.errorStream
+                              if (st != null) {
+                                  val bytes = st.use { it.readBytes() }
+                                  out = if (status in 200..299 && bytes.size <= 4_000_000) String(bytes, Charsets.UTF_8) else ""
+                              }
+                              cn.disconnect()
+                          } catch (e: Exception) { status = 0 }
+                          js("window.__nf($id,$status," + JSONObject.quote(out) + ")")
+                      }.start()
+                  }
+
+                  @JavascriptInterface fun download(id: Int, url: String, hj: String) {
+                      Thread {
+                          var status = 0
+                          var path = ""
+                          try {
+                              val dir = File(cacheDir, "dl").apply { mkdirs() }
+                              val f = File(dir, "$id.bin")
+                              val cn = URL(url).openConnection() as HttpURLConnection
+                              cn.connectTimeout = 12000
+                              cn.readTimeout = 30000
+                              headers(cn, hj)
+                              status = cn.responseCode
+                              if (status in 200..299) {
+                                  var total = 0L
+                                  cn.inputStream.use { ins ->
+                                      FileOutputStream(f).use { os ->
+                                          val buf = ByteArray(65536)
+                                          while (true) {
+                                              val n = ins.read(buf)
+                                              if (n < 0) break
+                                              total += n
+                                              if (total > 80_000_000L) throw java.io.IOException("terlalu besar")
+                                              os.write(buf, 0, n)
+                                          }
+                                      }
+                                  }
+                                  path = "/dl/$id.bin"
+                              }
+                              cn.disconnect()
+                          } catch (e: Exception) { status = 0; path = "" }
+                          js("window.__nd($id,$status," + JSONObject.quote(path) + ")")
+                      }.start()
+                  }
+              }
+
+              private fun shareFile(f: File, mime: String) {
+                  try {
+                      val uri = FileProvider.getUriForFile(this, "app.pemutar.fp", f)
+                      val i = Intent(Intent.ACTION_SEND).apply {
+                          type = mime
+                          putExtra(Intent.EXTRA_STREAM, uri)
+                          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                      }
+                      startActivity(Intent.createChooser(i, "Bagikan lirik"))
+                  } catch (e: Exception) { }
+              }
+
+              private fun saveToStore(f: File, name: String, mime: String): String {
+                  if (Build.VERSION.SDK_INT < 29) throw java.io.IOException("api")
+                  val isVideo = mime.startsWith("video/")
+                  val isImage = mime.startsWith("image/")
+                  val vals = ContentValues()
+                  vals.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                  vals.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                  val col: Uri
+                  if (isVideo) {
+                      col = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                      vals.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Pemutar Lirik")
+                  } else if (isImage) {
+                      col = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                      vals.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Pemutar Lirik")
+                  } else {
+                      col = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                      vals.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                  }
+                  val uri = contentResolver.insert(col, vals) ?: throw java.io.IOException("insert")
+                  val os = contentResolver.openOutputStream(uri) ?: throw java.io.IOException("stream")
+                  os.use { o -> f.inputStream().use { it.copyTo(o) } }
+                  return if (isVideo || isImage) "Tersimpan di Galeri (album Pemutar Lirik)" else "Tersimpan di folder Unduhan"
               }
 
               override fun onCreate(b: Bundle?) {
                   super.onCreate(b)
                   web = WebView(this)
                   setContentView(web)
+                  val dl = File(cacheDir, "dl")
+                  dl.mkdirs()
+                  dl.listFiles()?.forEach { it.delete() }
                   val loader = WebViewAssetLoader.Builder()
-                      .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+                      .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+                      .addPathHandler("/dl/", WebViewAssetLoader.InternalStoragePathHandler(this, dl))
+                      .build()
                   web.settings.apply {
                       javaScriptEnabled = true
                       domStorageEnabled = true
@@ -165,7 +385,7 @@ jobs:
                       }
                   }
                   web.addJavascriptInterface(Bridge(), "Android")
-                  PlayerService.onCmd = { js -> runOnUiThread { web.evaluateJavascript(js, null) } }
+                  PlayerService.onCmd = { code -> runOnUiThread { web.evaluateJavascript(code, null) } }
                   web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
               }
 
@@ -175,7 +395,8 @@ jobs:
                           val l = data.clipData
                           if (l != null) Array(l.itemCount) { l.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
                       } else null
-                      fileCb?.onReceiveValue(r); fileCb = null
+                      fileCb?.onReceiveValue(r)
+                      fileCb = null
                   } else super.onActivityResult(rc, res, data)
               }
 
@@ -191,48 +412,203 @@ jobs:
           cat > app-build/app/src/main/java/app/pemutar/PlayerService.kt <<'EOF'
           package app.pemutar
 
-          import android.app.*
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
           import android.content.Context
           import android.content.Intent
           import android.content.pm.ServiceInfo
-          import android.graphics.*
-          import android.graphics.drawable.GradientDrawable
+          import android.graphics.Bitmap
+          import android.graphics.BitmapFactory
+          import android.graphics.Color
+          import android.graphics.PixelFormat
           import android.graphics.drawable.Icon
-          import android.os.*
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.os.SystemClock
           import android.provider.Settings
-          import android.text.*
-          import android.text.style.*
+          import android.util.Base64
           import android.view.Gravity
           import android.view.WindowManager
-          import android.widget.LinearLayout
-          import android.widget.TextView
           import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          class Line(val t: Double, val w: Array<String>, val t0: DoubleArray, val t1: DoubleArray)
+
+          class Snap {
+              @Volatile var title: String = ""
+              @Volatile var artist: String = ""
+              @Volatile var playing: Boolean = false
+              @Volatile var pos: Double = 0.0
+              @Volatile var rate: Double = 1.0
+              @Volatile var stamp: Long = 0L
+              @Volatile var off: Double = 0.0
+              @Volatile var lines: List<Line> = emptyList()
+              @Volatile var cover: Bitmap? = null
+              @Volatile var acc: Int = Color.parseColor("#FF7A93")
+          }
 
           class PlayerService : Service() {
               companion object {
                   var onCmd: ((String) -> Unit)? = null
                   var inst: PlayerService? = null
-                  var bg = false
-                  var last = JSONObject()
+                  @Volatile var bg = false
+                  @Volatile var ovEnabled = true
+                  @Volatile var dismissed = false
+                  @Volatile var pausedAt = 0L
+                  @Volatile var demo: Snap? = null
+                  @Volatile var demoUntil = 0L
+                  val real = Snap()
                   private val main = Handler(Looper.getMainLooper())
+
+                  fun snap(): Snap {
+                      val d = demo
+                      return if (d != null && SystemClock.elapsedRealtime() < demoUntil) d else real
+                  }
+
+                  fun clock(s: Snap): Double {
+                      val base = if (s.playing) s.pos + s.rate * (SystemClock.elapsedRealtime() - s.stamp) / 1000.0 else s.pos
+                      return base + s.off
+                  }
+
+                  fun lineAt(s: Snap, x: Double): Int = lineAt(s.lines, x)
+
+                  fun lineAt(a: List<Line>, x: Double): Int {
+                      var lo = 0
+                      var hi = a.size - 1
+                      var r = -1
+                      while (lo <= hi) {
+                          val m = (lo + hi) ushr 1
+                          if (a[m].t <= x) { r = m; lo = m + 1 } else hi = m - 1
+                      }
+                      return r
+                  }
+
                   fun push(c: Context, j: String) {
-                      last = try { JSONObject(j) } catch (e: Exception) { return }
+                      val o = try { JSONObject(j) } catch (e: Exception) { return }
+                      val s = real
+                      val nt = o.optString("t")
+                      val pl = o.optBoolean("p")
+                      if (nt != s.title || (pl && !s.playing)) dismissed = false
+                      if (!pl && s.playing) pausedAt = SystemClock.elapsedRealtime()
+                      s.title = nt
+                      s.artist = o.optString("a")
+                      s.playing = pl
+                      s.pos = o.optDouble("pos", 0.0)
+                      s.rate = o.optDouble("rate", 1.0)
+                      s.stamp = SystemClock.elapsedRealtime()
+                      ovEnabled = o.optBoolean("ov", true)
+                      if (nt.isEmpty()) s.lines = emptyList()
+                      val app = c.applicationContext
                       main.post {
-                          val s = inst
-                          if (s != null) s.refresh()
-                          else if (last.optBoolean("p")) {
-                              val i = Intent(c, PlayerService::class.java)
-                              if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+                          val sv = inst
+                          if (sv != null) sv.refresh()
+                          else if (s.playing) {
+                              val i = Intent(app, PlayerService::class.java)
+                              try { if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i) else app.startService(i) } catch (e: Exception) { }
                           }
                       }
                   }
+
+                  fun setLyrics(j: String) {
+                      try {
+                          val o = JSONObject(j)
+                          val arr = o.optJSONArray("lines")
+                          val out = ArrayList<Line>()
+                          if (arr != null) {
+                              for (i in 0 until arr.length()) {
+                                  val lo = arr.getJSONObject(i)
+                                  val wa = lo.optJSONArray("w") ?: continue
+                                  val n = wa.length()
+                                  val ws = Array(n) { "" }
+                                  val t0 = DoubleArray(n)
+                                  val t1 = DoubleArray(n)
+                                  for (k in 0 until n) {
+                                      val w = wa.getJSONArray(k)
+                                      ws[k] = w.getString(0)
+                                      t0[k] = w.getDouble(1)
+                                      t1[k] = w.getDouble(2)
+                                  }
+                                  out.add(Line(lo.optDouble("t", 0.0), ws, t0, t1))
+                              }
+                          }
+                          real.off = o.optDouble("off", 0.0)
+                          real.lines = out
+                      } catch (e: Exception) { }
+                  }
+
+                  fun setCover(url: String, acc: String) {
+                      try { if (acc.length >= 7) real.acc = Color.parseColor(acc) } catch (e: Exception) { }
+                      if (url.isEmpty()) { real.cover = null; return }
+                      Thread {
+                          try {
+                              val bytes: ByteArray = if (url.startsWith("data:")) {
+                                  Base64.decode(url.substring(url.indexOf(',') + 1), Base64.DEFAULT)
+                              } else {
+                                  val cn = URL(url).openConnection() as HttpURLConnection
+                                  cn.connectTimeout = 8000
+                                  cn.readTimeout = 8000
+                                  cn.setRequestProperty("User-Agent", "PemutarLirik/2.0")
+                                  val b = cn.inputStream.use { it.readBytes() }
+                                  cn.disconnect()
+                                  b
+                              }
+                              val bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                              if (bm != null) {
+                                  val q = minOf(bm.width, bm.height)
+                                  val sq = Bitmap.createBitmap(bm, (bm.width - q) / 2, (bm.height - q) / 2, q, q)
+                                  real.cover = Bitmap.createScaledBitmap(sq, 96, 96, true)
+                                  main.post { inst?.refresh() }
+                              }
+                          } catch (e: Exception) { }
+                      }.start()
+                  }
+
                   fun setBg(c: Context, b: Boolean) { bg = b; main.post { inst?.refresh() } }
+
+                  fun test(c: Context) {
+                      val d = Snap()
+                      d.title = "Tes Dynamic Island"
+                      d.artist = "Pemutar Lirik"
+                      d.playing = true
+                      d.pos = 0.0
+                      d.stamp = SystemClock.elapsedRealtime()
+                      val ws = arrayOf("Dynamic", "Island", "sudah", "aktif", "di", "atas", "layar")
+                      val t0 = DoubleArray(ws.size) { 0.4 + it * 0.7 }
+                      val t1 = DoubleArray(ws.size) { 0.4 + it * 0.7 + 0.65 }
+                      d.lines = listOf(Line(0.2, ws, t0, t1))
+                      d.cover = real.cover
+                      d.acc = real.acc
+                      demo = d
+                      demoUntil = SystemClock.elapsedRealtime() + 6500
+                      val app = c.applicationContext
+                      main.post {
+                          val sv = inst
+                          if (sv != null) sv.refresh()
+                          else {
+                              val i = Intent(app, PlayerService::class.java)
+                              try { if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i) else app.startService(i) } catch (e: Exception) { }
+                          }
+                      }
+                  }
               }
 
-              private var ov: LinearLayout? = null
-              private var tv: TextView? = null
+              private var island: IslandView? = null
+              private var lp: WindowManager.LayoutParams? = null
               private var wl: PowerManager.WakeLock? = null
-              private val acc = Color.parseColor("#FF7A93")
+              private var tickN = 0
+              private var notifIdx = -2
+              private var notifKey = ""
+              private var expandedAt = 0L
+              private val main = Handler(Looper.getMainLooper())
+
+              private fun dp(v: Float) = v * resources.displayMetrics.density
 
               override fun onBind(i: Intent?): IBinder? = null
 
@@ -263,86 +639,381 @@ jobs:
                   return Notification.Action.Builder(Icon.createWithResource(this, ic), t, pi).build()
               }
 
-              private fun words(): Pair<List<String>, Int> {
-                  val a = last.optJSONArray("w")
-                  val l = ArrayList<String>()
-                  if (a != null) for (k in 0 until a.length()) l.add(a.getString(k))
-                  return Pair(l, last.optInt("c", -1))
+              private fun lineText(): String {
+                  val s = real
+                  val ls = s.lines
+                  val i = lineAt(ls, clock(s))
+                  return ls.getOrNull(i)?.w?.joinToString(" ") ?: s.artist
               }
 
               private fun notif(): Notification {
-                  val t = last.optString("t").ifEmpty { "Pemutar Lirik" }
-                  val line = words().first.joinToString(" ")
-                  val playing = last.optBoolean("p")
+                  val s = real
+                  val t = if (s.title.isEmpty()) "Pemutar Lirik" else s.title
+                  val line = lineText()
                   val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
                   val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "play") else Notification.Builder(this)
                   return b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(t)
-                      .setContentText(line.ifEmpty { last.optString("a") }).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
+                      .setContentText(line).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
                       .addAction(act("prev", android.R.drawable.ic_media_previous, "Sebelumnya"))
-                      .addAction(act("toggle", if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, "Putar/jeda"))
+                      .addAction(act("toggle", if (s.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, "Putar/jeda"))
                       .addAction(act("next", android.R.drawable.ic_media_next, "Berikutnya"))
                       .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)).build()
               }
 
-              fun refresh() {
-                  (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(1, notif())
-                  if (bg && last.optBoolean("p") && last.optString("t").isNotEmpty() && Settings.canDrawOverlays(this)) showOv() else hideOv()
+              private fun shouldShow(): Boolean {
+                  val now = SystemClock.elapsedRealtime()
+                  if (!Settings.canDrawOverlays(this)) return false
+                  val d = demo
+                  if (d != null && now < demoUntil) return true
+                  val s = real
+                  if (!ovEnabled || !bg || dismissed || s.title.isEmpty()) return false
+                  return s.playing || now - pausedAt < 12000L
               }
 
-              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+              fun refresh() {
+                  val s = real
+                  val key = s.title + "|" + s.playing
+                  if (key != notifKey) {
+                      notifKey = key
+                      try { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(1, notif()) } catch (e: Exception) { }
+                  }
+                  if (shouldShow()) showOv() else hideOv()
+                  main.removeCallbacks(loop)
+                  val needLoop = island != null || (s.playing && bg && s.lines.isNotEmpty())
+                  if (needLoop) main.post(loop)
+                  if (s.title.isEmpty() && demo == null && !s.playing && real.lines.isEmpty() && SystemClock.elapsedRealtime() - pausedAt > 600000L && pausedAt != 0L) stopSelf()
+              }
+
+              private val loop = object : Runnable {
+                  override fun run() {
+                      val v = island
+                      val s = real
+                      val idx = lineAt(s, clock(s))
+                      if (idx != notifIdx) {
+                          notifIdx = idx
+                          try { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(1, notif()) } catch (e: Exception) { }
+                      }
+                      if (v != null) {
+                          tickN++
+                          if (v.ex != v.target) {
+                              v.ex += (v.target - v.ex) * 0.32f
+                              if (Math.abs(v.target - v.ex) < 0.01f) v.ex = v.target
+                              val l = lp
+                              if (l != null) {
+                                  l.height = (dp(38f) + (dp(136f) - dp(38f)) * v.ex).toInt()
+                                  try { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, l) } catch (e: Exception) { }
+                              }
+                          }
+                          if (v.target > 0f && SystemClock.elapsedRealtime() - expandedAt > 6000L) v.target = 0f
+                          v.invalidate()
+                          if (tickN % 15 == 0 && !shouldShow()) { hideOv(); main.postDelayed(this, 250); return }
+                          main.postDelayed(this, 33)
+                      } else if (s.playing && bg) {
+                          main.postDelayed(this, 250)
+                      }
+                  }
+              }
 
               private fun showOv() {
-                  if (ov == null) {
-                      val t = TextView(this).apply {
-                          setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD
-                          maxLines = 1; maxWidth = resources.displayMetrics.widthPixels - dp(64)
-                      }
-                      val box = LinearLayout(this).apply {
-                          gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(18), dp(9), dp(18), dp(9))
-                          background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }
-                          addView(t)
-                          setOnClickListener {
-                              startActivity(Intent(this@PlayerService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                  if (island != null) return
+                  val v = IslandView(this)
+                  v.onAction = { a ->
+                      when (a) {
+                          "prev" -> { expandedAt = SystemClock.elapsedRealtime(); onCmd?.invoke("prev()") }
+                          "next" -> { expandedAt = SystemClock.elapsedRealtime(); onCmd?.invoke("go(1)") }
+                          "toggle" -> {
+                              expandedAt = SystemClock.elapsedRealtime()
+                              val s = real
+                              s.pos = clock(s) - s.off
+                              s.stamp = SystemClock.elapsedRealtime()
+                              s.playing = !s.playing
+                              if (!s.playing) pausedAt = SystemClock.elapsedRealtime()
+                              onCmd?.invoke("toggle()")
+                          }
+                          "expanded" -> { expandedAt = SystemClock.elapsedRealtime() }
+                          "open" -> {
+                              v.target = 0f
+                              startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                           }
                       }
-                      val lp = WindowManager.LayoutParams(
-                          WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                          WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                          PixelFormat.TRANSLUCENT
-                      ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(10) }
-                      try { (getSystemService(WINDOW_SERVICE) as WindowManager).addView(box, lp) } catch (e: Exception) { return }
-                      ov = box; tv = t
                   }
-                  val (w, c) = words()
-                  if (w.isEmpty()) {
-                      tv?.text = last.optString("t") + (last.optString("a").let { if (it.isEmpty()) "" else " · $it" })
-                      return
-                  }
-                  val from = maxOf(0, c - 3).coerceAtMost(maxOf(0, w.size - 7))
-                  val to = minOf(w.size, from + 7)
-                  val sb = SpannableStringBuilder()
-                  if (from > 0) sb.append("… ")
-                  for (k in from until to) {
-                      val s = sb.length
-                      sb.append(w[k])
-                      val col = if (k <= c) acc else Color.argb(115, 255, 255, 255)
-                      sb.setSpan(ForegroundColorSpan(col), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                      if (k == c) sb.setSpan(RelativeSizeSpan(1.08f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                      if (k < to - 1) sb.append(" ")
-                  }
-                  if (to < w.size) sb.append(" …")
-                  tv?.text = sb
+                  v.onDismiss = { dismissed = true; demoUntil = 0L; hideOv() }
+                  val sw = resources.displayMetrics.widthPixels
+                  val w = minOf(dp(344f).toInt(), sw - dp(24f).toInt())
+                  val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                  else WindowManager.LayoutParams.TYPE_PHONE
+                  val p = WindowManager.LayoutParams(
+                      w, dp(38f).toInt(), type,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  p.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                  val rid = resources.getIdentifier("status_bar_height", "dimen", "android")
+                  val sbh = if (rid > 0) resources.getDimensionPixelSize(rid) else dp(24f).toInt()
+                  p.y = maxOf(dp(4f).toInt(), (sbh - dp(38f).toInt()) / 2)
+                  if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                  try {
+                      (getSystemService(WINDOW_SERVICE) as WindowManager).addView(v, p)
+                      island = v
+                      lp = p
+                  } catch (e: Exception) { }
               }
 
               private fun hideOv() {
-                  ov?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (e: Exception) {} }
-                  ov = null; tv = null
+                  val v = island ?: return
+                  try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) { }
+                  island = null
+                  lp = null
               }
 
               override fun onDestroy() {
-                  hideOv(); wl?.let { if (it.isHeld) it.release() }; inst = null; super.onDestroy()
+                  main.removeCallbacks(loop)
+                  hideOv()
+                  wl?.let { if (it.isHeld) it.release() }
+                  inst = null
+                  super.onDestroy()
+              }
+          }
+          EOF
+          cat > app-build/app/src/main/java/app/pemutar/IslandView.kt <<'EOF'
+          package app.pemutar
+
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.Path
+          import android.graphics.RectF
+          import android.graphics.Typeface
+          import android.os.SystemClock
+          import android.text.TextUtils
+          import android.text.TextPaint
+          import android.view.MotionEvent
+          import android.view.View
+          import kotlin.math.abs
+          import kotlin.math.max
+          import kotlin.math.min
+          import kotlin.math.sin
+
+          /** Pulau dinamis yang digambar sendiri. Jam lirik diambil dari PlayerService, jadi tidak bergantung pada JavaScript. */
+          class IslandView(ctx: Context) : View(ctx) {
+              var onAction: ((String) -> Unit)? = null
+              var onDismiss: (() -> Unit)? = null
+              var ex = 0f
+              var target = 0f
+
+              private val den = resources.displayMetrics.density
+              private fun dp(v: Float) = v * den
+
+              private val bgP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
+              private val txt = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; textSize = 13.5f * den }
+              private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT; textSize = 12f * den; color = Color.argb(150, 235, 235, 245) }
+              private val big = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; textSize = 15f * den; color = Color.WHITE }
+              private val fillP = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val path = Path()
+              private val rect = RectF()
+
+              private val rPrev = RectF()
+              private val rPlay = RectF()
+              private val rNext = RectF()
+              private val rOpen = RectF()
+
+              private var wCache: FloatArray = FloatArray(0)
+              private var wLine: Line? = null
+              private var scroll = 0f
+              private var lastIdx = -2
+              private var idxAt = 0L
+              private var downY = 0f
+              private var downX = 0f
+
+              private fun measureLine(ln: Line) {
+                  if (wLine === ln) return
+                  wLine = ln
+                  wCache = FloatArray(ln.w.size) { txt.measureText(ln.w[it]) }
+                  scroll = 0f
+              }
+
+              override fun onDraw(c: Canvas) {
+                  val s = PlayerService.snap()
+                  val w = width.toFloat()
+                  val h = height.toFloat()
+                  val rowH = dp(38f)
+                  val rad = min(h / 2f, dp(19f) + (dp(30f) - dp(19f)) * ex)
+                  rect.set(0f, 0f, w, h)
+                  c.drawRoundRect(rect, rad, rad, bgP)
+
+                  val cs = dp(26f)
+                  val cx = dp(8f)
+                  val cy = (rowH - cs) / 2f
+                  drawCover(c, s, cx, cy, cs)
+                  drawEq(c, s, w - dp(26f), rowH / 2f)
+                  drawLyric(c, s, cx + cs + dp(9f), w - dp(40f), rowH / 2f)
+                  if (ex > 0.03f) drawExpanded(c, s, w, rowH)
+              }
+
+              private fun drawCover(c: Canvas, s: Snap, x: Float, y: Float, size: Float) {
+                  val bm = s.cover
+                  rect.set(x, y, x + size, y + size)
+                  if (bm != null) {
+                      c.save()
+                      path.reset()
+                      path.addRoundRect(rect, dp(6f), dp(6f), Path.Direction.CW)
+                      c.clipPath(path)
+                      c.drawBitmap(bm, null, rect, null)
+                      c.restore()
+                  } else {
+                      fillP.color = s.acc
+                      c.drawRoundRect(rect, dp(6f), dp(6f), fillP)
+                  }
+              }
+
+              private fun drawEq(c: Canvas, s: Snap, cxr: Float, cyr: Float) {
+                  val t = SystemClock.uptimeMillis() / 1000.0
+                  fillP.color = s.acc
+                  for (i in 0 until 3) {
+                      val a = if (s.playing) 0.45 + 0.55 * abs(sin(t * (3.1 + i * 1.3) + i * 1.7)) else 0.25
+                      val bh = dp(3f) + dp(13f) * a.toFloat()
+                      val bx = cxr - dp(9f) + i * dp(6f)
+                      rect.set(bx, cyr - bh / 2f, bx + dp(3.5f), cyr + bh / 2f)
+                      c.drawRoundRect(rect, dp(2f), dp(2f), fillP)
+                  }
+              }
+
+              private fun drawLyric(c: Canvas, s: Snap, l: Float, r: Float, cyr: Float) {
+                  val x = PlayerService.clock(s)
+                  val ls = s.lines
+                  val idx = PlayerService.lineAt(ls, x)
+                  val ty = cyr - (txt.ascent() + txt.descent()) / 2f
+                  c.save()
+                  c.clipRect(l, 0f, r, dp(38f))
+                  if (idx < 0) {
+                      val label = if (s.artist.isEmpty()) s.title else s.title + " · " + s.artist
+                      txt.color = Color.WHITE
+                      val e = TextUtils.ellipsize(label, txt, r - l, TextUtils.TruncateAt.END).toString()
+                      c.drawText(e, l + max(0f, (r - l - txt.measureText(e)) / 2f), ty, txt)
+                      lastIdx = -1
+                      c.restore()
+                      return
+                  }
+                  val now = SystemClock.uptimeMillis()
+                  if (idx != lastIdx) { lastIdx = idx; idxAt = now }
+                  val ln = ls.getOrNull(idx)
+                  if (ln == null) { c.restore(); return }
+                  measureLine(ln)
+                  val sp = txt.measureText(" ")
+                  var total = 0f
+                  for (k in wCache.indices) total += wCache[k] + (if (k < wCache.size - 1) sp else 0f)
+                  var cur = -1
+                  for (k in ln.w.indices) if (x >= ln.t0[k]) cur = k
+                  var off = 0f
+                  var curC = 0f
+                  run {
+                      var acc = 0f
+                      for (k in wCache.indices) {
+                          if (k == cur) curC = acc + wCache[k] / 2f
+                          acc += wCache[k] + sp
+                      }
+                  }
+                  val avail = r - l
+                  val want = if (total <= avail) (avail - total) / 2f else max(avail - total, min(0f, avail * 0.4f - curC))
+                  scroll += (want - scroll) * 0.25f
+                  off = l + scroll
+                  val fade = min(1f, (now - idxAt) / 160f)
+                  val dimA = (115 * fade).toInt()
+                  var px = off
+                  for (k in ln.w.indices) {
+                      val ww = wCache[k]
+                      val p = if (x <= ln.t0[k]) 0.0 else if (x >= ln.t1[k]) 1.0 else (x - ln.t0[k]) / max(0.05, ln.t1[k] - ln.t0[k])
+                      txt.color = Color.argb(dimA, 255, 255, 255)
+                      c.drawText(ln.w[k], px, ty, txt)
+                      if (p > 0.0) {
+                          c.save()
+                          c.clipRect(px, 0f, px + ww * p.toFloat(), dp(38f))
+                          txt.color = Color.argb((255 * fade).toInt(), Color.red(s.acc), Color.green(s.acc), Color.blue(s.acc))
+                          c.drawText(ln.w[k], px, ty, txt)
+                          c.restore()
+                      }
+                      px += ww + sp
+                  }
+                  c.restore()
+              }
+
+              private fun drawExpanded(c: Canvas, s: Snap, w: Float, rowH: Float) {
+                  val a = (255 * min(1f, ex)).toInt()
+                  val l = dp(16f)
+                  big.alpha = a
+                  small.alpha = (150 * ex).toInt()
+                  val t = TextUtils.ellipsize(s.title, big, w - l * 2, TextUtils.TruncateAt.END).toString()
+                  c.drawText(t, l, rowH + dp(18f), big)
+                  val ar = TextUtils.ellipsize(if (s.artist.isEmpty()) "Artis tidak diketahui" else s.artist, small, w - l * 2, TextUtils.TruncateAt.END).toString()
+                  c.drawText(ar, l, rowH + dp(36f), small)
+                  val by = rowH + dp(70f)
+                  val gap = w / 5f
+                  val ic = dp(24f)
+                  rPrev.set(gap * 1f - ic, by - ic, gap * 1f + ic, by + ic)
+                  rPlay.set(gap * 2f - ic, by - ic, gap * 2f + ic, by + ic)
+                  rNext.set(gap * 3f - ic, by - ic, gap * 3f + ic, by + ic)
+                  rOpen.set(gap * 4f - ic, by - ic, gap * 4f + ic, by + ic)
+                  fillP.color = Color.argb(a, 255, 255, 255)
+                  drawPrev(c, rPrev.centerX(), by)
+                  if (s.playing) drawPause(c, rPlay.centerX(), by) else drawPlay(c, rPlay.centerX(), by)
+                  drawNext(c, rNext.centerX(), by)
+                  drawOpen(c, rOpen.centerX(), by)
+              }
+
+              private fun tri(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
+                  path.reset(); path.moveTo(x1, y1); path.lineTo(x2, y2); path.lineTo(x3, y3); path.close(); c.drawPath(path, fillP)
+              }
+              private fun drawPlay(c: Canvas, x: Float, y: Float) { val s = dp(11f); tri(c, x - s * 0.7f, y - s, x - s * 0.7f, y + s, x + s, y) }
+              private fun drawPause(c: Canvas, x: Float, y: Float) {
+                  val s = dp(10f)
+                  rect.set(x - s, y - s, x - s * 0.3f, y + s); c.drawRoundRect(rect, dp(2f), dp(2f), fillP)
+                  rect.set(x + s * 0.3f, y - s, x + s, y + s); c.drawRoundRect(rect, dp(2f), dp(2f), fillP)
+              }
+              private fun drawNext(c: Canvas, x: Float, y: Float) {
+                  val s = dp(9f)
+                  tri(c, x - s * 1.2f, y - s, x - s * 1.2f, y + s, x + s * 0.1f, y)
+                  tri(c, x - s * 0.1f, y - s, x - s * 0.1f, y + s, x + s * 1.2f, y)
+              }
+              private fun drawPrev(c: Canvas, x: Float, y: Float) {
+                  val s = dp(9f)
+                  tri(c, x + s * 1.2f, y - s, x + s * 1.2f, y + s, x - s * 0.1f, y)
+                  tri(c, x + s * 0.1f, y - s, x + s * 0.1f, y + s, x - s * 1.2f, y)
+              }
+              private fun drawOpen(c: Canvas, x: Float, y: Float) {
+                  val s = dp(9f)
+                  rect.set(x - s, y - s, x + s, y + s)
+                  val st = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2f); color = fillP.color }
+                  c.drawRoundRect(rect, dp(4f), dp(4f), st)
+                  tri(c, x - s * 0.3f, y - s * 0.5f, x + s * 0.6f, y - s * 0.5f, x + s * 0.6f, y + s * 0.4f)
+              }
+
+              override fun onTouchEvent(e: MotionEvent): Boolean {
+                  when (e.actionMasked) {
+                      MotionEvent.ACTION_DOWN -> { downY = e.y; downX = e.x; return true }
+                      MotionEvent.ACTION_UP -> {
+                          val dy = e.y - downY
+                          if (dy < -dp(18f) && abs(e.x - downX) < dp(60f)) { onDismiss?.invoke(); return true }
+                          if (abs(dy) > dp(12f)) return true
+                          if (ex > 0.5f) {
+                              val x = e.x
+                              val y = e.y
+                              when {
+                                  rPrev.contains(x, y) -> onAction?.invoke("prev")
+                                  rPlay.contains(x, y) -> onAction?.invoke("toggle")
+                                  rNext.contains(x, y) -> onAction?.invoke("next")
+                                  rOpen.contains(x, y) -> onAction?.invoke("open")
+                                  else -> target = 0f
+                              }
+                          } else {
+                              target = 1f
+                              onAction?.invoke("expanded")
+                          }
+                          return true
+                      }
+                  }
+                  return true
               }
           }
           EOF
