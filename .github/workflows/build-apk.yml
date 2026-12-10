@@ -19,7 +19,7 @@ jobs:
           cat > app-build/build.gradle <<'EOF'
           plugins {
               id 'com.android.application' version '8.5.2' apply false
-              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+              id 'org.jetbrains.kotlin.android' version '2.1.0' apply false
           }
           EOF
           cat > app-build/settings.gradle <<'EOF'
@@ -30,7 +30,8 @@ jobs:
           EOF
           cat > app-build/gradle.properties <<'EOF'
           android.useAndroidX=true
-          org.gradle.jvmargs=-Xmx2g
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m
+          kotlin.daemon.jvmargs=-Xmx2g
           EOF
           cat > app-build/app/build.gradle <<'EOF'
           plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
@@ -1226,15 +1227,19 @@ jobs:
           import android.os.Looper
           import android.util.DisplayMetrics
           import android.view.WindowManager
-          import com.pedro.common.ConnectChecker
-          import com.pedro.library.rtmp.RtmpDisplay
           import org.json.JSONObject
+          import java.lang.reflect.InvocationHandler
+          import java.lang.reflect.InvocationTargetException
+          import java.lang.reflect.Proxy
           import kotlin.math.max
           import kotlin.math.min
           import kotlin.math.roundToInt
 
-          /** Studio HP: menangkap layar lalu mengirimnya lewat RTMP/RTMPS ke TikTok, Instagram, YouTube, dll. */
-          class StreamService : Service(), ConnectChecker {
+          /**
+           * Studio HP: menangkap layar lalu mengirimnya lewat RTMP/RTMPS ke TikTok, Instagram, YouTube, dll.
+           * Library RootEncoder dipanggil lewat refleksi supaya build tidak gagal bila nama fungsinya berbeda antar versi.
+           */
+          class StreamService : Service() {
               companion object {
                   @Volatile var running = false
 
@@ -1254,11 +1259,55 @@ jobs:
                   }
               }
 
-              private var disp: RtmpDisplay? = null
+              private var disp: Any? = null
               private var done = false
               private val main = Handler(Looper.getMainLooper())
 
               override fun onBind(i: Intent?): IBinder? = null
+
+              private fun compat(t: Class<*>, a: Any?): Boolean {
+                  if (a == null) return !t.isPrimitive
+                  return when (t) {
+                      Int::class.javaPrimitiveType -> a is Int
+                      Boolean::class.javaPrimitiveType -> a is Boolean
+                      Long::class.javaPrimitiveType -> a is Long
+                      else -> t.isInstance(a)
+                  }
+              }
+
+              private fun call(o: Any, name: String, vararg variants: Array<Any?>): Any? {
+                  for (a in variants) {
+                      val m = o.javaClass.methods.firstOrNull { mm ->
+                          mm.name == name && mm.parameterTypes.size == a.size &&
+                              mm.parameterTypes.indices.all { i -> compat(mm.parameterTypes[i], a[i]) }
+                      } ?: continue
+                      try {
+                          return m.invoke(o, *a)
+                      } catch (e: InvocationTargetException) {
+                          throw (e.cause ?: e)
+                      }
+                  }
+                  throw NoSuchMethodException(name)
+              }
+
+              private fun checker(cls: Class<*>): Any {
+                  return Proxy.newProxyInstance(cls.classLoader, arrayOf(cls), InvocationHandler { _, m, args ->
+                      var res: Any? = null
+                      when (m.name) {
+                          "onConnectionSuccess" -> status("live", "Live sedang berjalan")
+                          "onConnectionFailed" -> {
+                              val r = args?.getOrNull(0)?.toString() ?: ""
+                              main.post { finish("error", "Gagal tersambung: " + r) }
+                          }
+                          "onDisconnect" -> { if (!done) main.post { finish("idle", "Siaran terputus") } }
+                          "onAuthError" -> { main.post { finish("error", "Kunci siaran ditolak server") } }
+                          "hashCode" -> res = 7
+                          "equals" -> res = false
+                          "toString" -> res = "StreamChecker"
+                      }
+                      res
+                  })
+              }
 
               private fun startFg(mic: Boolean): Boolean {
                   try {
@@ -1280,7 +1329,9 @@ jobs:
                           startForeground(2, n, t)
                       } else if (Build.VERSION.SDK_INT >= 29) {
                           startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-                      } else startForeground(2, n)
+                      } else {
+                          startForeground(2, n)
+                      }
                       return true
                   } catch (e: Exception) {
                       return false
@@ -1295,7 +1346,12 @@ jobs:
 
                   val cfg = try { JSONObject(i.getStringExtra("cfg") ?: "{}") } catch (e: Exception) { JSONObject() }
                   val aud = cfg.optString("aud", "mic")
-                  if (!startFg(aud != "none")) { running = false; stopSelf(); status("error", "Sistem menolak siaran di latar belakang"); return START_NOT_STICKY }
+                  if (!startFg(aud != "none")) {
+                      running = false
+                      stopSelf()
+                      status("error", "Sistem menolak siaran di latar belakang")
+                      return START_NOT_STICKY
+                  }
                   if (running) return START_NOT_STICKY
                   running = true
                   done = false
@@ -1308,66 +1364,87 @@ jobs:
                   status("connecting", "Menyambung ke server")
                   try {
                       val dm = DisplayMetrics()
-                      @Suppress("DEPRECATION")
-                      (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(dm)
+                      val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                      wm.defaultDisplay.getRealMetrics(dm)
                       val sh = min(dm.widthPixels, dm.heightPixels)
                       val lg = max(dm.widthPixels, dm.heightPixels)
                       var ts = min(cfg.optInt("res", 720), sh).toDouble()
                       var tl = ts * lg / sh
                       if (tl > 1920.0) { ts = ts * 1920.0 / tl; tl = 1920.0 }
-                      val s = ts.roundToInt() and 1.inv()
-                      val l = tl.roundToInt() and 1.inv()
+                      val sv = ts.roundToInt() and 1.inv()
+                      val lv = tl.roundToInt() and 1.inv()
                       val port = cfg.optString("ori", "p") == "p"
-                      val w = if (port) s else l
-                      val h = if (port) l else s
+                      val w = if (port) sv else lv
+                      val h = if (port) lv else sv
                       val fps = cfg.optInt("fps", 30).coerceIn(10, 60)
-                      val kbps = cfg.optInt("kbps", 2500).coerceIn(300, 10000)
+                      val bps = cfg.optInt("kbps", 2500).coerceIn(300, 10000) * 1000
+                      val dpi = resources.displayMetrics.densityDpi
 
-                      val d = RtmpDisplay(applicationContext, true, this)
+                      var ckCls: Class<*>? = null
+                      for (n in listOf("com.pedro.common.ConnectChecker", "com.pedro.rtmp.utils.ConnectCheckerRtmp")) {
+                          try { ckCls = Class.forName(n); break } catch (e: Throwable) { }
+                      }
+                      if (ckCls == null) throw ClassNotFoundException("ConnectChecker")
+                      val cls = Class.forName("com.pedro.library.rtmp.RtmpDisplay")
+                      val ctorArgs = arrayOf<Any?>(applicationContext, true, checker(ckCls))
+                      val ctor = cls.constructors.firstOrNull { c ->
+                          c.parameterTypes.size == 3 && c.parameterTypes.indices.all { k -> compat(c.parameterTypes[k], ctorArgs[k]) }
+                      } ?: throw NoSuchMethodException("RtmpDisplay()")
+                      val d = ctor.newInstance(*ctorArgs)
                       disp = d
-                      d.setIntentResult(code, data)
-                      val vOk = d.prepareVideo(width = w, height = h, fps = fps, bitrate = kbps * 1000, rotation = 0, dpi = resources.displayMetrics.densityDpi)
+
+                      call(d, "setIntentResult", arrayOf<Any?>(code, data))
+                      val vOk = call(d, "prepareVideo",
+                          arrayOf<Any?>(w, h, fps, bps, 0, dpi),
+                          arrayOf<Any?>(w, h, fps, bps, 2, 0, dpi),
+                          arrayOf<Any?>(w, h, fps, bps, 2, 0, dpi, -1, -1)) as? Boolean ?: false
                       if (!vOk) { finish("error", "HP ini menolak ukuran video tersebut. Coba resolusi lebih kecil"); return START_NOT_STICKY }
 
                       var aOk = true
                       if (aud == "mic") {
-                          aOk = d.prepareAudio(128 * 1000, 44100, true, true, true)
-                      } else if (aud == "int") {
-                          if (Build.VERSION.SDK_INT >= 29) aOk = d.prepareInternalAudio(128 * 1000, 44100, true, false, false)
+                          aOk = call(d, "prepareAudio",
+                              arrayOf<Any?>(128000, 44100, true, true, true),
+                              arrayOf<Any?>(1, 128000, 44100, true, true, true)) as? Boolean ?: false
+                      } else if (aud == "int" && Build.VERSION.SDK_INT >= 29) {
+                          aOk = call(d, "prepareInternalAudio",
+                              arrayOf<Any?>(128000, 44100, true, false, false)) as? Boolean ?: false
                       }
                       if (!aOk) { finish("error", "Suara tidak bisa disiapkan. Coba pilih Tanpa suara"); return START_NOT_STICKY }
 
-                      try { d.glInterface.setForceRender(true) } catch (e: Exception) { }
-                      d.startStream(url)
-                  } catch (e: Exception) {
-                      finish("error", "Gagal memulai: " + (e.message ?: "tidak diketahui"))
+                      try {
+                          val gl = call(d, "getGlInterface", arrayOf<Any?>())
+                          if (gl != null) call(gl, "setForceRender", arrayOf<Any?>(true), arrayOf<Any?>(true, 15))
+                      } catch (e: Throwable) { }
+
+                      call(d, "startStream", arrayOf<Any?>(url))
+                  } catch (e: Throwable) {
+                      val c = if (e is InvocationTargetException) (e.cause ?: e) else e
+                      finish("error", "Gagal memulai: " + c.javaClass.simpleName + " " + (c.message ?: ""))
                   }
                   return START_NOT_STICKY
+              }
+
+              private fun stopEncoder() {
+                  val d = disp
+                  disp = null
+                  if (d != null) {
+                      try { call(d, "stopStream", arrayOf<Any?>()) } catch (e: Throwable) { }
+                  }
               }
 
               private fun finish(s: String, m: String) {
                   if (done) return
                   done = true
-                  try { disp?.let { if (it.isStreaming) it.stopStream() } } catch (e: Exception) { }
-                  disp = null
+                  stopEncoder()
                   running = false
                   try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
                   stopSelf()
                   status(s, m)
               }
 
-              override fun onConnectionStarted(url: String) { }
-              override fun onConnectionSuccess() { status("live", "Live sedang berjalan") }
-              override fun onConnectionFailed(reason: String) { main.post { finish("error", "Gagal tersambung: " + reason) } }
-              override fun onNewBitrate(bitrate: Long) { }
-              override fun onDisconnect() { if (!done) main.post { finish("idle", "Siaran terputus") } }
-              override fun onAuthError() { main.post { finish("error", "Kunci siaran ditolak server") } }
-              override fun onAuthSuccess() { }
-
               override fun onDestroy() {
                   done = true
-                  try { disp?.let { if (it.isStreaming) it.stopStream() } } catch (e: Exception) { }
-                  disp = null
+                  stopEncoder()
                   running = false
                   super.onDestroy()
               }
@@ -1378,7 +1455,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon -p app-build
+      - name: Build APK
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --console=plain -p app-build 2>&1 | tee build.log
+      - name: Tampilkan error kompilasi
+        if: failure()
+        run: |
+          grep -E '^e: ' build.log | head -40 | sed 's/^/::error::/' || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
       - uses: actions/upload-artifact@v4
         with:
           name: pemutar-lirik-apk
