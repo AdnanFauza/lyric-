@@ -355,6 +355,184 @@ jobs:
                               cn.disconnect()
                           } catch (e: Exception) { status = 0 }
                           js("window.__nf($id,$status," + JSONObject.quote(out) + ")")
+                    String(k))
+                      }
+                  } catch (e: Exception) { }
+              }
+
+              private fun safeName(n: String): String {
+                  val c = n.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim()
+                  return if (c.isEmpty()) "file" else c
+              }
+
+              inner class Bridge {
+                  @JavascriptInterface fun update(j: String) = PlayerService.push(this@MainActivity, j)
+
+                  @JavascriptInterface fun lyrics(j: String) = PlayerService.setLyrics(j)
+
+                  @JavascriptInterface fun cover(url: String, acc: String) = PlayerService.setCover(url, acc)
+
+                  @JavascriptInterface fun perm(): String {
+                      val n = Build.VERSION.SDK_INT < 33 ||
+                          checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                      val o = Settings.canDrawOverlays(this@MainActivity)
+                      val b = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+                      return "{\"notif\":$n,\"overlay\":$o,\"battery\":$b}"
+                  }
+
+                  @JavascriptInterface fun ask(w: String) {
+                      runOnUiThread {
+                          if (w == "notif") {
+                              if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                          } else if (w == "overlay") {
+                              startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                          } else if (w == "battery") {
+                              startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                          } else if (w == "access") {
+           startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+           } else if (w == "settings") {
+                              startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface fun testIsland(): Boolean {
+                      if (!Settings.canDrawOverlays(this@MainActivity)) return false
+                      PlayerService.test(this@MainActivity)
+                      return true
+                  }
+
+                  @JavascriptInterface fun getVolume(): Int {
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                      return if (m > 0) Math.round(am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / m) else 0
+                  }
+
+                  @JavascriptInterface fun setVolume(p: Int) {
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                      am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(p.coerceIn(0, 100) * m / 100f), 0)
+                  }
+
+                  @JavascriptInterface fun outputName(): String {
+                      if (Build.VERSION.SDK_INT < 23) return ""
+                      val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                      val ext = intArrayOf(8, 26, 27, 7, 3, 4, 22, 11, 9, 13)
+                      val devs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                      for (t in ext) {
+                          val d = devs.firstOrNull { it.type == t } ?: continue
+                          val n = d.productName?.toString() ?: ""
+                          if (n.isNotBlank()) return n
+                      }
+                      return ""
+                  }
+
+                  @JavascriptInterface fun cast(kind: String) {
+                      runOnUiThread {
+                          val list = ArrayList<Intent>()
+                          if (kind == "audio") {
+                              if (Build.VERSION.SDK_INT >= 29) list.add(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", packageName))
+                              list.add(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                          } else {
+                              list.add(Intent(Settings.ACTION_CAST_SETTINGS))
+                              list.add(Intent("android.settings.WIFI_DISPLAY_SETTINGS"))
+                          }
+                          var ok = false
+                          for (it in list) {
+                              try { startActivity(it); ok = true; break } catch (e: Exception) { }
+                          }
+                          if (!ok) web.evaluateJavascript("toast('Menu ini tidak ada di HP kamu. Buka Pengaturan cepat lalu pilih Cast atau Smart View')", null)
+                      }
+                  }
+                  @JavascriptInterface fun shareImage(b64: String) {
+                      try {
+                          val f = File(File(cacheDir, "share").apply { mkdirs() }, "lirik_${System.currentTimeMillis()}.png")
+                          f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+                          shareFile(f, "image/png")
+                      } catch (e: Exception) { }
+                  }
+
+                  @JavascriptInterface fun fileBegin(name: String, mime: String) {
+                      try {
+                          upOut?.close()
+                          val dir = File(cacheDir, "share").apply { mkdirs() }
+                          upName = safeName(name)
+                          upMime = mime
+                          val nf = File(dir, "up_" + System.currentTimeMillis() + "_" + upName)
+                          upFile = nf
+                          upOut = FileOutputStream(nf)
+                      } catch (e: Exception) { upOut = null }
+                  }
+
+                  @JavascriptInterface fun fileChunk(b64: String) {
+                      try { upOut?.write(Base64.decode(b64, Base64.DEFAULT)) } catch (e: Exception) { }
+                  }
+
+                  @JavascriptInterface fun fileEnd(mode: String) {
+                      val f = upFile
+                      try { upOut?.close() } catch (e: Exception) { }
+                      upOut = null
+                      if (f == null || !f.exists() || f.length() == 0L) {
+                          notifyJs("file", false, "Gagal menyiapkan file")
+                          return
+                      }
+                      if (mode == "save") {
+                          Thread {
+                              try {
+                                  val where = saveToStore(f, upName, upMime)
+                                  notifyJs("file", true, where)
+                              } catch (e: Exception) {
+                                  runOnUiThread { shareFile(f, upMime) }
+                                  notifyJs("file", false, "Penyimpanan langsung gagal, pilih tujuan di lembar bagikan")
+                              }
+                          }.start()
+                      } else {
+                          runOnUiThread { shareFile(f, upMime) }
+                      }
+                  }
+
+                  @JavascriptInterface fun liveStart(cfg: String) {
+                      runOnUiThread {
+                          if (StreamService.running) { js("liveStatus('live','Siaran sedang berjalan')"); return@runOnUiThread }
+                          val o = try { JSONObject(cfg) } catch (e: Exception) { null }
+                          if (o == null) { js("liveStatus('error','Pengaturan siaran tidak valid')"); return@runOnUiThread }
+                          liveCfg = o
+                          if (o.optString("aud", "mic") != "none" && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                              requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2)
+                          } else askCapture()
+                      }
+                  }
+
+                  @JavascriptInterface fun liveStop() { StreamService.stop(this@MainActivity) }
+
+                  @JavascriptInterface fun liveOn(): Boolean = StreamService.running
+
+           @JavascriptInterface fun liveFeed(u: String, m: String) = StreamService.addComment(u.take(30), m.take(140))
+
+
+                  @JavascriptInterface fun http(id: Int, url: String, hj: String, body: String) {
+                      Thread {
+                          var status = 0
+                          var out = ""
+                          try {
+                              val cn = URL(url).openConnection() as HttpURLConnection
+                              cn.connectTimeout = 15000
+                              cn.readTimeout = 20000
+                              headers(cn, hj)
+                              if (body.isNotEmpty()) {
+                                  cn.requestMethod = "POST"
+                                  cn.doOutput = true
+                                  cn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                              }
+                              status = cn.responseCode
+                              val st = if (status in 200..299) cn.inputStream else cn.errorStream
+                              if (st != null) {
+                                  val bytes = st.use { it.readBytes() }
+                                  out = if (status in 200..299 && bytes.size <= 4_000_000) String(bytes, Charsets.UTF_8) else ""
+                              }
+                              cn.disconnect()
+                          } catch (e: Exception) { status = 0 }
+                          js("window.__nf($id,$status," + JSONObject.quote(out) + ")")
                       }.start()
                   }
 
