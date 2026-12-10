@@ -1252,14 +1252,15 @@ async function srcSp(q){const j=await spJ('/search?type=track&limit=20&q='+enc(q
 /* ---------- Pencarian satu tombol ---------- */
 const TAGN={yt:'YouTube',it:'iTunes',dz:'Deezer',sp:'Spotify',au:'Audius'};
 const submit=()=>$('#sf').dispatchEvent(new Event('submit',{cancelable:true}));
-function runSearch(q){const id=++SID;SRCS={};R=[];showR({});
+const LASTERR={};
+function runSearch(q){const id=++SID;SRCS={};R=[];for(const k in LASTERR)delete LASTERR[k];showR({});
  const jobs=[['it',srcIt],['dz',srcDz],['yt',srcYt],['au',srcAu]];if(spCred())jobs.unshift(['sp',srcSp]);
  const st={};jobs.forEach(j=>st[j[0]]='...');let tm=0;
  const show=()=>{if(id!==SID)return;clearTimeout(tm);tm=setTimeout(()=>{if(id!==SID)return;R=E.mergeSearch(SRCS);showR(st)},90)};
- jobs.forEach(([k,f])=>f(q).then(a=>{SRCS[k]=a;st[k]=a.length?'ok':'0'}).catch(()=>{SRCS[k]=[];st[k]='x'}).then(show));show()}
+ jobs.forEach(([k,f])=>f(q).then(a=>{SRCS[k]=a;st[k]=a.length?'ok':'0'}).catch(e=>{SRCS[k]=[];st[k]='x';LASTERR[k]=String(e&&e.message||e)}).then(show));show()}
 function showR(st){const rs=$('#rs');
  $('#rst').textContent=st&&Object.keys(st).length?Object.keys(st).map(k=>TAGN[k]+' '+(st[k]==='...'?'…':st[k]==='ok'?'✓':st[k]==='x'?'✗':'0')).join(' · '):'';
- if(!R.length){const busy=st&&Object.values(st).includes('...');rs.innerHTML=busy?'<p class="hint">Mencari di semua sumber...</p>':'<p class="hint">Tidak ada hasil. Coba kata kunci lain atau tempel link YouTube.</p>';return}
+ if(!R.length){const busy=st&&Object.values(st).includes('...');rs.innerHTML=busy?'<p class="hint">Mencari di semua sumber...</p>':'<p class="hint">Tidak ada hasil. Coba kata kunci lain atau tempel link YouTube.'+(Object.keys(LASTERR).length?'<br><small>Galat: '+esc(Object.keys(LASTERR).map(k=>k+' '+LASTERR[k]).join(', '))+'</small>':'')+'</p>';return}
  rs.innerHTML=R.map((g,i)=>`<div class="qi" data-i="${i}" role="button" tabindex="0">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:'<img alt="">'}<div><b>${esc(g.title)}</b><small>${esc(g.artist)}${g.d?' · '+fmt(g.d):''}${g.yt||g.au?'':' · cuplikan'}${g.tags.map(k=>`<i class="bd">${TAGN[k]}</i>`).join('')}</small></div><button class="ad" data-ad="${i}" aria-label="Tambah ke antrean">${ic('plus',18)}</button></div>`).join('')}
 function toTrack(g){const t={title:g.title,artist:g.artist,album:g.album||'',cover:g.cover||null,d:g.d||0,key:g.key,online:true};
  if(g.ids&&(g.ids.it||g.ids.dz||g.ids.sp))t.meta=1;
