@@ -24,7 +24,7 @@ jobs:
           EOF
           cat > app-build/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } } }
           rootProject.name = "PemutarLirik"
           include ':app'
           EOF
@@ -37,12 +37,13 @@ jobs:
           android {
               namespace 'app.pemutar'
               compileSdk 34
-              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 4; versionName '4.0' }
+              defaultConfig { applicationId 'app.pemutar'; minSdk 24; targetSdk 34; versionCode 5; versionName '4.1' }
               compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = '17' }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.11.0'
-              implementation 'androidx.core:core:1.13.1' }
+              implementation 'androidx.core:core:1.13.1'
+              implementation 'com.github.pedroSG94.RootEncoder:library:2.5.5' }
           EOF
           cat > app-build/app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -54,6 +55,9 @@ jobs:
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
               <uses-permission android:name="android.permission.WAKE_LOCK"/>
               <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
               <application android:label="Pemutar Lirik" android:icon="@mipmap/ic_launcher"
                   android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:allowBackup="true">
                   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -67,6 +71,7 @@ jobs:
                       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
                   </provider>
                   <service android:name=".PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+                  <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="mediaProjection|microphone"/>
               </application>
           </manifest>
           EOF
@@ -119,6 +124,7 @@ jobs:
           import android.os.Build
           import android.media.AudioDeviceInfo
           import android.media.AudioManager
+          import android.media.projection.MediaProjectionManager
           import android.os.Bundle
           import android.os.Environment
           import android.os.PowerManager
@@ -146,6 +152,7 @@ jobs:
               private var upMime = "application/octet-stream"
               private var upFile: File? = null
               private var upOut: FileOutputStream? = null
+              private var liveCfg: JSONObject? = null
 
               private fun js(code: String) {
                   runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(code, null) }
@@ -299,6 +306,23 @@ jobs:
                       }
                   }
 
+                  @JavascriptInterface fun liveStart(cfg: String) {
+                      runOnUiThread {
+                          if (StreamService.running) { js("liveStatus('live','Siaran sedang berjalan')"); return@runOnUiThread }
+                          val o = try { JSONObject(cfg) } catch (e: Exception) { null }
+                          if (o == null) { js("liveStatus('error','Pengaturan siaran tidak valid')"); return@runOnUiThread }
+                          liveCfg = o
+                          if (o.optString("aud", "mic") != "none" && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                              requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2)
+                          } else askCapture()
+                      }
+                  }
+
+                  @JavascriptInterface fun liveStop() { StreamService.stop(this@MainActivity) }
+
+                  @JavascriptInterface fun liveOn(): Boolean = StreamService.running
+
+
                   @JavascriptInterface fun http(id: Int, url: String, hj: String, body: String) {
                       Thread {
                           var status = 0
@@ -360,6 +384,24 @@ jobs:
                   }
               }
 
+              private fun askCapture() {
+                  try {
+                      val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                      startActivityForResult(mpm.createScreenCaptureIntent(), 8)
+                  } catch (e: Exception) {
+                      js("liveStatus('error','Perekaman layar tidak tersedia di HP ini')")
+                  }
+              }
+
+              override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
+                  super.onRequestPermissionsResult(rc, p, r)
+                  if (rc == 2) {
+                      if (r.isNotEmpty() && r[0] == PackageManager.PERMISSION_GRANTED) askCapture()
+                      else js("liveStatus('error','Izin mikrofon ditolak. Pilih Tanpa suara atau izinkan di pengaturan HP')")
+                  }
+              }
+
+
               private fun shareFile(f: File, mime: String) {
                   try {
                       val uri = FileProvider.getUriForFile(this, "app.pemutar.fp", f)
@@ -409,6 +451,7 @@ jobs:
                       .build()
                   web.settings.apply {
                       javaScriptEnabled = true
+                      mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                       domStorageEnabled = true
                       mediaPlaybackRequiresUserGesture = false
                   }
@@ -442,6 +485,11 @@ jobs:
                       } else null
                       fileCb?.onReceiveValue(r)
                       fileCb = null
+                  } else if (rc == 8) {
+                      val cfg = liveCfg
+                      liveCfg = null
+                      if (res == RESULT_OK && data != null && cfg != null) StreamService.start(this, res, data, cfg.toString())
+                      else js("liveStatus('idle','Siaran dibatalkan')")
                   } else super.onActivityResult(rc, res, data)
               }
 
@@ -1157,6 +1205,171 @@ jobs:
                       }
                   }
                   return true
+              }
+          }
+          EOF
+          cat > app-build/app/src/main/java/app/pemutar/StreamService.kt <<'EOF'
+          package app.pemutar
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.graphics.drawable.Icon
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.util.DisplayMetrics
+          import android.view.WindowManager
+          import com.pedro.common.ConnectChecker
+          import com.pedro.library.rtmp.RtmpDisplay
+          import org.json.JSONObject
+          import kotlin.math.max
+          import kotlin.math.min
+          import kotlin.math.roundToInt
+
+          /** Studio HP: menangkap layar lalu mengirimnya lewat RTMP/RTMPS ke TikTok, Instagram, YouTube, dll. */
+          class StreamService : Service(), ConnectChecker {
+              companion object {
+                  @Volatile var running = false
+
+                  fun status(s: String, m: String) {
+                      PlayerService.onCmd?.invoke("liveStatus(" + JSONObject.quote(s) + "," + JSONObject.quote(m) + ")")
+                  }
+
+                  fun start(c: Context, code: Int, data: Intent, cfg: String) {
+                      val i = Intent(c, StreamService::class.java).setAction("start")
+                          .putExtra("code", code).putExtra("data", data).putExtra("cfg", cfg)
+                      if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+                  }
+
+                  fun stop(c: Context) {
+                      if (!running) return
+                      c.startService(Intent(c, StreamService::class.java).setAction("stop"))
+                  }
+              }
+
+              private var disp: RtmpDisplay? = null
+              private var done = false
+              private val main = Handler(Looper.getMainLooper())
+
+              override fun onBind(i: Intent?): IBinder? = null
+
+              private fun startFg(mic: Boolean): Boolean {
+                  try {
+                      val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                      if (Build.VERSION.SDK_INT >= 26)
+                          nm.createNotificationChannel(NotificationChannel("live", "Siaran langsung", NotificationManager.IMPORTANCE_LOW))
+                      val stopPi = PendingIntent.getService(this, 91, Intent(this, StreamService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                      val open = PendingIntent.getActivity(this, 92, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                      val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "live") else Notification.Builder(this)
+                      val n = b.setSmallIcon(android.R.drawable.ic_media_play)
+                          .setContentTitle("Sedang live")
+                          .setContentText("Layar HP sedang disiarkan")
+                          .setContentIntent(open).setOngoing(true)
+                          .addAction(Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_media_pause), "Hentikan", stopPi).build())
+                          .build()
+                      if (Build.VERSION.SDK_INT >= 30) {
+                          var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                          if (mic) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                          startForeground(2, n, t)
+                      } else if (Build.VERSION.SDK_INT >= 29) {
+                          startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                      } else startForeground(2, n)
+                      return true
+                  } catch (e: Exception) {
+                      return false
+                  }
+              }
+
+              @Suppress("DEPRECATION")
+              override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+                  if (i == null) { stopSelf(); return START_NOT_STICKY }
+                  if (i.action == "stop") { finish("idle", "Siaran dihentikan"); return START_NOT_STICKY }
+                  if (i.action != "start") { stopSelf(); return START_NOT_STICKY }
+
+                  val cfg = try { JSONObject(i.getStringExtra("cfg") ?: "{}") } catch (e: Exception) { JSONObject() }
+                  val aud = cfg.optString("aud", "mic")
+                  if (!startFg(aud != "none")) { running = false; stopSelf(); status("error", "Sistem menolak siaran di latar belakang"); return START_NOT_STICKY }
+                  if (running) return START_NOT_STICKY
+                  running = true
+                  done = false
+
+                  val code = i.getIntExtra("code", 0)
+                  val data: Intent? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra("data", Intent::class.java) else i.getParcelableExtra<Intent>("data")
+                  val url = cfg.optString("url")
+                  if (data == null || url.isEmpty()) { finish("error", "Data siaran tidak lengkap"); return START_NOT_STICKY }
+
+                  status("connecting", "Menyambung ke server")
+                  try {
+                      val dm = DisplayMetrics()
+                      @Suppress("DEPRECATION")
+                      (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(dm)
+                      val sh = min(dm.widthPixels, dm.heightPixels)
+                      val lg = max(dm.widthPixels, dm.heightPixels)
+                      var ts = min(cfg.optInt("res", 720), sh).toDouble()
+                      var tl = ts * lg / sh
+                      if (tl > 1920.0) { ts = ts * 1920.0 / tl; tl = 1920.0 }
+                      val s = ts.roundToInt() and 1.inv()
+                      val l = tl.roundToInt() and 1.inv()
+                      val port = cfg.optString("ori", "p") == "p"
+                      val w = if (port) s else l
+                      val h = if (port) l else s
+                      val fps = cfg.optInt("fps", 30).coerceIn(10, 60)
+                      val kbps = cfg.optInt("kbps", 2500).coerceIn(300, 10000)
+
+                      val d = RtmpDisplay(applicationContext, true, this)
+                      disp = d
+                      d.setIntentResult(code, data)
+                      val vOk = d.prepareVideo(width = w, height = h, fps = fps, bitrate = kbps * 1000, rotation = 0, dpi = resources.displayMetrics.densityDpi)
+                      if (!vOk) { finish("error", "HP ini menolak ukuran video tersebut. Coba resolusi lebih kecil"); return START_NOT_STICKY }
+
+                      var aOk = true
+                      if (aud == "mic") {
+                          aOk = d.prepareAudio(128 * 1000, 44100, true, true, true)
+                      } else if (aud == "int") {
+                          if (Build.VERSION.SDK_INT >= 29) aOk = d.prepareInternalAudio(128 * 1000, 44100, true, false, false)
+                      }
+                      if (!aOk) { finish("error", "Suara tidak bisa disiapkan. Coba pilih Tanpa suara"); return START_NOT_STICKY }
+
+                      try { d.glInterface.setForceRender(true) } catch (e: Exception) { }
+                      d.startStream(url)
+                  } catch (e: Exception) {
+                      finish("error", "Gagal memulai: " + (e.message ?: "tidak diketahui"))
+                  }
+                  return START_NOT_STICKY
+              }
+
+              private fun finish(s: String, m: String) {
+                  if (done) return
+                  done = true
+                  try { disp?.let { if (it.isStreaming) it.stopStream() } } catch (e: Exception) { }
+                  disp = null
+                  running = false
+                  try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
+                  stopSelf()
+                  status(s, m)
+              }
+
+              override fun onConnectionStarted(url: String) { }
+              override fun onConnectionSuccess() { status("live", "Live sedang berjalan") }
+              override fun onConnectionFailed(reason: String) { main.post { finish("error", "Gagal tersambung: " + reason) } }
+              override fun onNewBitrate(bitrate: Long) { }
+              override fun onDisconnect() { if (!done) main.post { finish("idle", "Siaran terputus") } }
+              override fun onAuthError() { main.post { finish("error", "Kunci siaran ditolak server") } }
+              override fun onAuthSuccess() { }
+
+              override fun onDestroy() {
+                  done = true
+                  try { disp?.let { if (it.isStreaming) it.stopStream() } } catch (e: Exception) { }
+                  disp = null
+                  running = false
+                  super.onDestroy()
               }
           }
           EOF
