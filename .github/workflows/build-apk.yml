@@ -1839,6 +1839,7 @@ jobs:
           EOF
           grep -q 'id="aq"' index.html || { echo 'GAGAL: index.html di repo masih versi LAMA, ganti dengan yang baru'; exit 1; }
           cp index.html app-build/app/src/main/assets/index.html
+          if [ -f intro.mp4 ]; then cp intro.mp4 app-build/app/src/main/assets/intro.mp4; else echo 'intro.mp4 tidak ada, intro dilewati'; fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
