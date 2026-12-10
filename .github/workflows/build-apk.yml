@@ -73,6 +73,10 @@ jobs:
                   </provider>
                   <service android:name=".PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
                   <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="mediaProjection|microphone"/>
+                  <service android:name=".IgCommentService" android:exported="true" android:label="Pemutar Lirik (baca komentar)" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+                      <meta-data android:name="android.accessibilityservice" android:resource="@xml/ig_access"/>
+                  </service>
               </application>
           </manifest>
           EOF
@@ -206,7 +210,9 @@ jobs:
                               startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                           } else if (w == "battery") {
                               startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                          } else if (w == "settings") {
+                          } else if (w == "access") {
+           startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+           } else if (w == "settings") {
                               startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                           }
                       }
@@ -323,6 +329,8 @@ jobs:
 
                   @JavascriptInterface fun liveOn(): Boolean = StreamService.running
 
+           @JavascriptInterface fun liveFeed(u: String, m: String) = StreamService.addComment(u.take(30), m.take(140))
+
 
                   @JavascriptInterface fun http(id: Int, url: String, hj: String, body: String) {
                       Thread {
@@ -330,8 +338,8 @@ jobs:
                           var out = ""
                           try {
                               val cn = URL(url).openConnection() as HttpURLConnection
-                              cn.connectTimeout = 10000
-                              cn.readTimeout = 15000
+                              cn.connectTimeout = 15000
+                              cn.readTimeout = 20000
                               headers(cn, hj)
                               if (body.isNotEmpty()) {
                                   cn.requestMethod = "POST"
@@ -1224,6 +1232,10 @@ jobs:
           import android.os.Build
           import android.os.Handler
           import android.os.IBinder
+          import android.os.SystemClock
+          import android.provider.Settings
+          import android.graphics.PixelFormat
+          import android.view.Gravity
           import android.os.Looper
           import android.util.DisplayMetrics
           import android.view.WindowManager
@@ -1242,6 +1254,19 @@ jobs:
           class StreamService : Service() {
               companion object {
                   @Volatile var running = false
+                  @Volatile var t0 = 0L
+                  val comments = ArrayList<Array<String>>()
+                  var inst: StreamService? = null
+                  private val ui = Handler(Looper.getMainLooper())
+
+                  fun addComment(u: String, m: String, k: String = "") {
+                      if (!running) return
+                      ui.post {
+                          comments.add(arrayOf(u, m, k))
+                          while (comments.size > 30) comments.removeAt(0)
+                          inst?.hudRefresh()
+                      }
+                  }
 
                   fun status(s: String, m: String) {
                       PlayerService.onCmd?.invoke("liveStatus(" + JSONObject.quote(s) + "," + JSONObject.quote(m) + ")")
@@ -1270,6 +1295,7 @@ jobs:
                   return when (t) {
                       Int::class.javaPrimitiveType -> a is Int
                       Boolean::class.javaPrimitiveType -> a is Boolean
+                      Float::class.javaPrimitiveType -> a is Float
                       Long::class.javaPrimitiveType -> a is Long
                       else -> t.isInstance(a)
                   }
@@ -1294,7 +1320,7 @@ jobs:
                   return Proxy.newProxyInstance(cls.classLoader, arrayOf(cls), InvocationHandler { _, m, args ->
                       var res: Any? = null
                       when (m.name) {
-                          "onConnectionSuccess" -> status("live", "Live sedang berjalan")
+                          "onConnectionSuccess" -> { t0 = SystemClock.elapsedRealtime(); status("live", "Live sedang berjalan") }
                           "onConnectionFailed" -> {
                               val r = args?.getOrNull(0)?.toString() ?: ""
                               main.post { finish("error", "Gagal tersambung: " + r) }
@@ -1355,6 +1381,9 @@ jobs:
                   if (running) return START_NOT_STICKY
                   running = true
                   done = false
+                  t0 = 0L
+                  comments.clear()
+                  if (cfg.optBoolean("hud", true)) showHud()
 
                   val code = i.getIntExtra("code", 0)
                   val data: Intent? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra("data", Intent::class.java) else i.getParcelableExtra<Intent>("data")
@@ -1379,6 +1408,7 @@ jobs:
                       val fps = cfg.optInt("fps", 30).coerceIn(10, 60)
                       val bps = cfg.optInt("kbps", 2500).coerceIn(300, 10000) * 1000
                       val dpi = resources.displayMetrics.densityDpi
+                      targetBps = bps; curBps = bps; calm = 0
 
                       var ckCls: Class<*>? = null
                       for (n in listOf("com.pedro.common.ConnectChecker", "com.pedro.rtmp.utils.ConnectCheckerRtmp")) {
@@ -1403,8 +1433,8 @@ jobs:
                       var aOk = true
                       if (aud == "mic") {
                           aOk = call(d, "prepareAudio",
-                              arrayOf<Any?>(128000, 44100, true, true, true),
-                              arrayOf<Any?>(1, 128000, 44100, true, true, true)) as? Boolean ?: false
+                              arrayOf<Any?>(128000, 44100, true, false, false),
+                              arrayOf<Any?>(1, 128000, 44100, true, false, false)) as? Boolean ?: false
                       } else if (aud == "int" && Build.VERSION.SDK_INT >= 29) {
                           aOk = call(d, "prepareInternalAudio",
                               arrayOf<Any?>(128000, 44100, true, false, false)) as? Boolean ?: false
@@ -1417,6 +1447,7 @@ jobs:
                       } catch (e: Throwable) { }
 
                       call(d, "startStream", arrayOf<Any?>(url))
+                      main.postDelayed(adapt, 4000)
                   } catch (e: Throwable) {
                       val c = if (e is InvocationTargetException) (e.cause ?: e) else e
                       finish("error", "Gagal memulai: " + c.javaClass.simpleName + " " + (c.message ?: ""))
@@ -1424,7 +1455,119 @@ jobs:
                   return START_NOT_STICKY
               }
 
+              private var hud: LiveHud? = null
+              private var hlp: WindowManager.LayoutParams? = null
+              private var hudN = -1
+              private var hudW = 0
+              private var targetBps = 0
+              private var curBps = 0
+              private var calm = 0
+
+              private val hudLoop = object : Runnable {
+                  override fun run() {
+                      val v = hud ?: return
+                      val p = hlp ?: return
+                      var busy = false
+                      if (v.ex != v.target) {
+                          v.ex += (v.target - v.ex) * 0.28f
+                          if (Math.abs(v.target - v.ex) < 0.01f) v.ex = v.target
+                          busy = true
+                      }
+                      val n = minOf(comments.size, LiveHud.MAX)
+                      val w = (v.collW() + (hudW - v.collW()) * v.ex).toInt()
+                      val h = (v.collH() + (v.wantH(n) - v.collH()) * v.ex).toInt()
+                      if (p.width != w || p.height != h) {
+                          p.width = w
+                          p.height = h
+                          try { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, p) } catch (e: Exception) { }
+                      }
+                      v.setData(comments, if (t0 > 0L) (SystemClock.elapsedRealtime() - t0) / 1000L else -1L)
+                      main.postDelayed(this, if (busy) 16L else 500L)
+                  }
+              }
+
+              fun hudRefresh() {
+                  if (hud != null) { main.removeCallbacks(hudLoop); main.post(hudLoop) }
+              }
+
+              private fun showHud() {
+                  if (hud != null || !Settings.canDrawOverlays(this)) return
+                  val den = resources.displayMetrics.density
+                  val v = LiveHud(this)
+                  val sw = resources.displayMetrics.widthPixels
+                  val w = minOf((260 * den).toInt(), (sw * 0.75f).toInt())
+                  val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+                  val p = WindowManager.LayoutParams(
+                      w, v.wantH(0), type,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  p.gravity = Gravity.TOP or Gravity.START
+                  p.x = (12 * den).toInt()
+                  p.y = (110 * den).toInt()
+                  val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  v.onDrag = { dx, dy ->
+                      p.x += dx.toInt()
+                      p.y += dy.toInt()
+                      try { wm.updateViewLayout(v, p) } catch (e: Exception) { }
+                  }
+                  hudW = w
+                  v.onTap = {
+                      v.target = if (v.target > 0.5f) 0f else 1f
+                      main.removeCallbacks(hudLoop)
+                      main.post(hudLoop)
+                  }
+                  try {
+                      wm.addView(v, p)
+                      hud = v
+                      hlp = p
+                      hudN = 0
+                      main.post(hudLoop)
+                  } catch (e: Exception) { }
+              }
+
+              private fun hideHud() {
+                  main.removeCallbacks(hudLoop)
+                  val v = hud ?: return
+                  try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) { }
+                  hud = null
+                  hlp = null
+              }
+
+              /** Menurunkan bitrate otomatis saat jaringan upload penuh, supaya pencarian dan unduhan lagu tidak ikut macet. */
+              private val adapt = object : Runnable {
+                  override fun run() {
+                      val d = disp
+                      if (d == null || done) return
+                      try {
+                          var cong = false
+                          try {
+                              cong = call(d, "hasCongestion", arrayOf<Any?>(), arrayOf<Any?>(20f)) as? Boolean ?: false
+                          } catch (e: Throwable) {
+                              try {
+                                  val sc = call(d, "getStreamClient", arrayOf<Any?>())
+                                  if (sc != null) cong = call(sc, "hasCongestion", arrayOf<Any?>(), arrayOf<Any?>(20f)) as? Boolean ?: false
+                              } catch (e2: Throwable) { }
+                          }
+                          var nb = curBps
+                          if (cong) {
+                              nb = max(targetBps * 3 / 10, curBps * 7 / 10)
+                              calm = 0
+                          } else {
+                              calm++
+                              if (calm >= 3 && curBps < targetBps) nb = min(targetBps, curBps * 12 / 10)
+                          }
+                          if (nb != curBps) {
+                              curBps = nb
+                              call(d, "setVideoBitrateOnFly", arrayOf<Any?>(nb))
+                          }
+                      } catch (e: Throwable) { }
+                      main.postDelayed(this, 3000)
+                  }
+              }
+
               private fun stopEncoder() {
+                  main.removeCallbacks(adapt)
                   val d = disp
                   disp = null
                   if (d != null) {
@@ -1437,16 +1580,260 @@ jobs:
                   done = true
                   stopEncoder()
                   running = false
+                  hideHud()
+                  t0 = 0L
+                  comments.clear()
                   try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
                   stopSelf()
                   status(s, m)
               }
 
+              override fun onCreate() {
+                  super.onCreate()
+                  inst = this
+              }
+
               override fun onDestroy() {
+                  inst = null
+                  hideHud()
                   done = true
                   stopEncoder()
                   running = false
                   super.onDestroy()
+              }
+          }
+          EOF
+          mkdir -p app-build/app/src/main/res/values
+          cat > app-build/app/src/main/res/xml/ig_access.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagRetrieveInteractiveWindows"
+              android:canRetrieveWindowContent="true"
+              android:notificationTimeout="400"
+              android:packageNames="com.instagram.android"
+              android:description="@string/ig_access_desc"/>
+          EOF
+          cat > app-build/app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="ig_access_desc">Membaca komentar Instagram yang tampil di layar, hanya untuk ditampilkan di timer dan komentar mengambang saat live. Tidak ada data yang dikirim ke mana pun.</string>
+          </resources>
+          EOF
+          cat > app-build/app/src/main/java/app/pemutar/LiveHud.kt <<'EOF'
+          package app.pemutar
+
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.RectF
+          import android.graphics.Typeface
+          import android.text.TextPaint
+          import android.text.TextUtils
+          import android.view.MotionEvent
+          import android.view.View
+          import kotlin.math.abs
+          import kotlin.math.min
+
+          /** Kartu mengambang: timer live, komentar, dan yang baru bergabung. Ketuk untuk kecilkan atau besarkan, tahan lalu geser untuk pindah. */
+          class LiveHud(ctx: Context) : View(ctx) {
+              companion object { const val MAX = 6 }
+
+              var onDrag: ((Float, Float) -> Unit)? = null
+              var onTap: (() -> Unit)? = null
+              var ex = 1f
+              var target = 1f
+
+              private val den = resources.displayMetrics.density
+              private fun dp(v: Float) = v * den
+              private val bgP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(170, 0, 0, 0) }
+              private val dotP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 55, 95) }
+              private val linP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 2f * den; strokeCap = Paint.Cap.ROUND }
+              private val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD; textSize = 13f * den }
+              private val usr = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 122, 147); typeface = Typeface.DEFAULT_BOLD; textSize = 12.5f * den }
+              private val msg = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 12.5f * den }
+              private val joinP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(150, 220, 170); textSize = 12f * den }
+              private val rect = RectF()
+              private var rows: List<Array<String>> = emptyList()
+              private var secs = -1L
+              private var lx = 0f
+              private var ly = 0f
+              private var sx = 0f
+              private var sy = 0f
+              private var moved = false
+
+              fun collW(): Int = dp(124f).toInt()
+              fun collH(): Int = dp(32f).toInt()
+              fun wantH(n: Int): Int = (dp(34f) + dp(21f) * n + dp(8f)).toInt()
+
+              fun setData(l: List<Array<String>>, s: Long) {
+                  val from = maxOf(0, l.size - MAX)
+                  rows = ArrayList(l.subList(from, l.size))
+                  secs = s
+                  invalidate()
+              }
+
+              private fun two(n: Long): String = n.toString().padStart(2, '0')
+
+              override fun onDraw(c: Canvas) {
+                  val w = width.toFloat()
+                  val h = height.toFloat()
+                  val rad = min(h / 2f, dp(14f))
+                  rect.set(0f, 0f, w, h)
+                  c.drawRoundRect(rect, rad, rad, bgP)
+                  val t = if (secs < 0L) "MENYAMBUNG" else if (secs >= 3600L) (secs / 3600L).toString() + ":" + two(secs / 60L % 60L) + ":" + two(secs % 60L) else two(secs / 60L) + ":" + two(secs % 60L)
+                  head.textSize = (12f + ex) * den
+                  c.drawCircle(dp(15f), dp(16f), dp(4.5f), dotP)
+                  c.drawText("LIVE  " + t, dp(27f), dp(20.5f), head)
+                  if (ex > 0.02f) {
+                      val a = (255f * ex * ex).toInt()
+                      linP.alpha = a
+                      c.drawLine(w - dp(24f), dp(16f), w - dp(13f), dp(16f), linP)
+                      c.save()
+                      c.clipRect(0f, dp(30f), w, h)
+                      usr.alpha = a
+                      msg.alpha = a
+                      joinP.alpha = a
+                      var y = dp(42f) + (1f - ex) * dp(12f)
+                      for (r in rows) {
+                          if (r.size > 2 && r[2] == "j") {
+                              val s = TextUtils.ellipsize("+ " + r[0] + " bergabung", joinP, w - dp(24f), TextUtils.TruncateAt.END).toString()
+                              c.drawText(s, dp(12f), y, joinP)
+                          } else {
+                              val ut = TextUtils.ellipsize(r[0], usr, w * 0.4f, TextUtils.TruncateAt.END).toString()
+                              val uw = usr.measureText(ut) + dp(6f)
+                              c.drawText(ut, dp(12f), y, usr)
+                              val mt = TextUtils.ellipsize(r[1], msg, w - dp(24f) - uw, TextUtils.TruncateAt.END).toString()
+                              c.drawText(mt, dp(12f) + uw, y, msg)
+                          }
+                          y += dp(21f)
+                      }
+                      c.restore()
+                  }
+              }
+
+              override fun onTouchEvent(e: MotionEvent): Boolean {
+                  when (e.actionMasked) {
+                      MotionEvent.ACTION_DOWN -> {
+                          lx = e.rawX
+                          ly = e.rawY
+                          sx = lx
+                          sy = ly
+                          moved = false
+                      }
+                      MotionEvent.ACTION_MOVE -> {
+                          if (!moved && (abs(e.rawX - sx) > dp(8f) || abs(e.rawY - sy) > dp(8f))) moved = true
+                          if (moved) onDrag?.invoke(e.rawX - lx, e.rawY - ly)
+                          lx = e.rawX
+                          ly = e.rawY
+                      }
+                      MotionEvent.ACTION_UP -> {
+                          if (!moved) onTap?.invoke()
+                      }
+                  }
+                  return true
+              }
+          }
+          EOF
+          cat > app-build/app/src/main/java/app/pemutar/IgCommentService.kt <<'EOF'
+          package app.pemutar
+
+          import android.accessibilityservice.AccessibilityService
+          import android.graphics.Rect
+          import android.os.SystemClock
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          import org.json.JSONObject
+
+          /**
+           * Membaca komentar dan info orang yang baru bergabung dari aplikasi Instagram yang sedang terlihat di layar
+           * (termasuk layar terbagi). Instagram tidak punya API publik untuk ini, jadi yang dibaca hanya teks yang tampil.
+           */
+          class IgCommentService : AccessibilityService() {
+              private val seen = LinkedHashSet<String>()
+              private var last = 0L
+              private val skip = setOf("follow", "following", "ikuti", "mengikuti", "message", "kirim pesan", "join", "gabung", "live")
+              private val joinWords = setOf("joined", "has joined", "joined live", "bergabung", "telah bergabung", "bergabung ke live")
+              private val joinRe = Regex("^@?([A-Za-z0-9._]{1,30}) (?:has )?(?:joined|bergabung|telah bergabung)", RegexOption.IGNORE_CASE)
+
+              override fun onInterrupt() { }
+
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+                  if (e == null || !StreamService.running) return
+                  val now = SystemClock.elapsedRealtime()
+                  if (now - last < 600L) return
+                  last = now
+                  try {
+                      val sh = resources.displayMetrics.heightPixels
+                      val rows = ArrayList<Array<String>>()
+                      val ws = windows
+                      if (ws != null) {
+                          for (w in ws) {
+                              val r = w.root ?: continue
+                              if (r.packageName?.toString() == "com.instagram.android") walk(r, rows, 0, sh)
+                          }
+                      }
+                      if (rows.isEmpty()) {
+                          val r = rootInActiveWindow
+                          if (r != null && r.packageName?.toString() == "com.instagram.android") walk(r, rows, 0, sh)
+                      }
+                      for (row in rows) {
+                          val kind = if (row.size > 2) row[2] else ""
+                          val key = kind + "|" + row[0] + "|" + row[1]
+                          if (seen.add(key)) {
+                              if (seen.size > 300) {
+                                  val iter = seen.iterator()
+                                  iter.next()
+                                  iter.remove()
+                              }
+                              StreamService.addComment(row[0], row[1], kind)
+                              if (kind.isEmpty()) {
+                                  PlayerService.onCmd?.invoke("chat({u:" + JSONObject.quote(row[0]) + ",msg:" + JSONObject.quote(row[1]) + ",nat:1})")
+                              }
+                          }
+                      }
+                  } catch (ex: Exception) { }
+              }
+
+              private fun walk(n: AccessibilityNodeInfo?, out: MutableList<Array<String>>, d: Int, sh: Int) {
+                  if (n == null || d > 30) return
+                  val cnt = n.childCount
+                  if (cnt == 0) {
+                      val s = (n.text ?: n.contentDescription)?.toString()?.trim()
+                      if (s != null && s.length < 80) {
+                          val m = joinRe.find(s)
+                          if (m != null) out.add(arrayOf(m.groupValues[1], "", "j"))
+                      }
+                      return
+                  }
+                  if (cnt in 2..3) {
+                      val t = ArrayList<String>()
+                      var ok = true
+                      for (i in 0 until cnt) {
+                          val c = n.getChild(i)
+                          if (c == null || c.childCount > 0) { ok = false; break }
+                          val s = (c.text ?: c.contentDescription)?.toString()?.trim()
+                          if (!s.isNullOrEmpty()) t.add(s)
+                      }
+                      if (ok && t.size == 2 && t[0].length <= 30 && !t[0].contains(' ')) {
+                          val low = t[1].lowercase()
+                          val r = Rect()
+                          n.getBoundsInScreen(r)
+                          if (r.top > sh * 0.3f) {
+                              if (joinWords.contains(low)) {
+                                  out.add(arrayOf(t[0], "", "j"))
+                                  return
+                              }
+                              if (!skip.contains(low)) {
+                                  out.add(arrayOf(t[0], t[1].take(140)))
+                                  return
+                              }
+                          }
+                      }
+                  }
+                  for (i in 0 until cnt) walk(n.getChild(i), out, d + 1, sh)
               }
           }
           EOF
