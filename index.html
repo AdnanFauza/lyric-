@@ -371,23 +371,18 @@ body{grid-template-columns:minmax(0,1fr)}
 #app.nw .sgn,#app.nq .sgq,#app.nf .sgf{display:none}
 #app.bc.bgh{background:#000}#app.bc.bgg{background:#00b140}
 
-/* ===== Polish: gerakan halus + glass iOS (tanpa ubah layout) ===== */
+/* ===== Polish: gerakan halus, ringan di HP (tanpa backdrop-filter) ===== */
 :root{--ios:cubic-bezier(.22,1,.36,1);--ios2:cubic-bezier(.32,.72,0,1)}
-html{-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
-button,.pill,.qi,.chips button,.tabs button,.seg button,.ob{touch-action:manipulation;transition:transform .35s var(--ios),opacity .3s var(--ios),background-color .3s var(--ios),color .3s var(--ios),filter .3s var(--ios)}
-button:active,.pill:active,.qi:active,.chips button:active,.ob:active{transform:scale(.94);transition-duration:.12s}
-.pp:active{transform:scale(.92)}
+html{-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,.pill,.qi,.chips button,.tabs button,.seg button,.ob{touch-action:manipulation}
+button:active,.pill:active,.qi:active,.chips button:active,.ob:active{transform:scale(.95)}
+.pp:active{transform:scale(.93)}
 #lyr,#sh,.chips,.tabs{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-#lyr{will-change:scroll-position;contain:layout paint}
-.ln{will-change:opacity,transform;transition:opacity .55s var(--ios),filter .55s var(--ios),transform .55s var(--ios),background-color .4s var(--ios)}
-#app{transition:background .8s var(--ios)}
-#sh{transition:transform .55s var(--ios2);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);background:color-mix(in srgb,var(--bg) 72%,transparent);border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);box-shadow:0 -10px 40px rgba(0,0,0,.25);will-change:transform}
-#sc{transition:opacity .45s var(--ios);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#toast{transition:opacity .35s var(--ios),transform .35s var(--ios);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);background:color-mix(in srgb,var(--fg) 86%,transparent)}
-.pill:not(.pri),.chips button,.seg,input[type=search]{-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px)}
-input[type=range]::-webkit-slider-runnable-track{transition:background .2s linear}
-img{-webkit-user-drag:none;user-select:none}
-@keyframes up{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(5px)}}
+.ln{transition:opacity .5s var(--ios),filter .5s var(--ios),transform .5s var(--ios),background-color .4s var(--ios)}
+#sh{transition:transform .5s var(--ios2);background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 78%,var(--fg)),color-mix(in srgb,var(--bg) 90%,var(--fg)));border-top:1px solid color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:0 -8px 30px rgba(0,0,0,.28);will-change:transform}
+#sc{transition:opacity .4s var(--ios)}
+#toast{transition:opacity .3s var(--ios)}
+img{-webkit-user-drag:none}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
  <div id="app">
