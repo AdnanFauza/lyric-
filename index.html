@@ -1240,8 +1240,8 @@ function natReq(kind,url,hd,body,ms){return new Promise((res,rej)=>{const id=++n
  try{if(kind==='dl')Android.download(id,url,JSON.stringify(hd||{}));else Android.http(id,url,JSON.stringify(hd||{}),body||'')}catch(e){delete nfP[id];rej(e)}})}
 const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 async function getText(url,o){o=o||{};
- if(hasNat()&&!o.web){try{return await natReq('http',url,{...o.nhd,...o.hd},o.body,(o.t||9000)*(LVS.live?2:1)+4000)}catch(e){if(o.nat||(e.status&&e.status>0))throw e}}
- const init={signal:tmo((o.t||9000)*(LVS.live?2:1))};if(o.hd)init.headers=o.hd;if(o.body){init.method='POST';init.body=o.body}
+ if(hasNat()&&!o.web){try{return await natReq('http',url,{...o.nhd,...o.hd},o.body,(o.t||9000)*(window.LVS&&window.LVS.live?2:1)+4000)}catch(e){if(o.nat||(e.status&&e.status>0))throw e}}
+ const init={signal:tmo((o.t||9000)*(window.LVS&&window.LVS.live?2:1))};if(o.hd)init.headers=o.hd;if(o.body){init.method='POST';init.body=o.body}
  const r=await fetch(url,init);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.text()}
 const getJson=async(url,o)=>JSON.parse(await getText(url,o));
 function jsonp(url,t){return new Promise((res,rej)=>{const cb='__jp'+(++nfN),s=document.createElement('script');const end=()=>{delete window[cb];s.remove()};window[cb]=d=>{end();res(d)};s.onerror=()=>{end();rej(new Error('jsonp'))};setTimeout(()=>{if(window[cb]){end();rej(new Error('timeout'))}},t||8000);s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.append(s)})}
@@ -1802,7 +1802,7 @@ show()})();
 /* ===== Pustaka pengaturan + integrasi live (!play) ===== */
 (()=>{$('#p-p').append($('#lib'),$('#libd'));const lib=$('#lib'),dt=$('#libd'),df={tk:'',tkOn:false,wNow:true,wQ:true,wChat:true,bg:'tema',name:'',showReq:true,tw:'',twOn:false,yt:'',ytk:'',ytOn:false,pre:'!',cd:20,max:3,skipMod:true,lp:'tiktok',lurl:'',lkey:'',lres:720,lfps:30,lkb:1500,laud:'int',lhud:true,lori:'p'},lv=Object.assign(df,jget('pl:lv',{})),sv=()=>jset('pl:lv',lv);
 window.showReq=()=>lv.showReq!==false;
-const LVS={cd:{},log:[],st:{tw:'Mati',yt:'Mati',tk:'Mati'},feed:[],ws:null,yid:0};
+const LVS=window.LVS={cd:{},log:[],st:{tw:'Mati',yt:'Mati',tk:'Mati'},feed:[],ws:null,yid:0};
 const CATS=[['Akun',[['Profil','@','#5e8bff,#7a5cff','profil'],['Spotify','♫','#2fd870,#12a150','sp'],['Twitch','T','#a970ff,#6f3fe0','twitch'],['YouTube','▶','#ff6b6b,#d61f1f','youtube']]],
 ['Siaran',[['Mulai','●','#ff4d6d,#c9184a','go'],['Widget','▦','#ffb340,#ff7a00','widget'],['Latar','◐','#34c759,#1a8f3a','latar'],['TikTok','♪','#2b2b33,#000','tiktok']]],
 ['Studio HP',[['Tujuan','⇄','#ff375f,#b3002e','ldest'],['Kualitas','◧','#5e5ce6,#32308f','lq'],['Mulai Live','●','#ff453a,#b3140b','llive'],['Panduan','?','#8e8e99,#5b5b66','lguide']]],
