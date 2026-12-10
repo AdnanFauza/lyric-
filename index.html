@@ -310,6 +310,66 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 @media(max-width:699px){html,body{height:var(--vh,100dvh)}#app{height:var(--vh,100%)}}
 .foot{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 #gr{height:40px}
+
+/* Pustaka pengaturan (gaya App Library iOS) */
+#lib,#libd{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:64px;background:radial-gradient(130% 60% at 50% 0,color-mix(in srgb,var(--tint) var(--tm),var(--bg)),var(--bg) 80%);visibility:hidden;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s,visibility 0s linear .5s}
+#lib{z-index:24;transform:translateY(24px) scale(.97);opacity:0}
+#lib.o{transform:none;opacity:1;visibility:visible;transition-delay:0s}
+#libd{z-index:26;transform:translateX(100%)}#libd.o{transform:none;visibility:visible;transition-delay:0s}
+.lbh{display:flex;align-items:center;justify-content:space-between;padding:0 18px 6px}.lbh h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:0}.lbh small{color:var(--mut);font-weight:700}
+#lbs{margin:8px 16px 12px;padding:12px 16px;border-radius:16px;border:0;background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--fg);font:inherit}
+#lbg{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 28px);align-content:start;scrollbar-width:none}#lbg::-webkit-scrollbar{display:none}
+.lbc{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border-radius:30px;background:color-mix(in srgb,var(--fg) 8%,transparent);border:1px solid var(--line)}
+.lbn{text-align:center;font-size:13px;font-weight:700;color:var(--mut);margin-top:6px;grid-column:1/-1}
+.lbt{aspect-ratio:1;border-radius:16px;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .15s}.lbt:active{transform:scale(.9)}
+.lbf{grid-column:1/-1;display:grid;gap:8px}.lbf .lbr{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:color-mix(in srgb,var(--fg) 8%,transparent);font-weight:700}.lbf .lbt{width:42px;font-size:18px}
+#ldt{font-size:28px;font-weight:800;margin:6px 18px 10px}#ldb{flex:1;overflow-y:auto;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 28px);scrollbar-width:none}
+.gt{padding:14px 8px 6px;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.grp{border-radius:20px;background:color-mix(in srgb,var(--fg) 9%,transparent);overflow:hidden}
+.rw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;color:var(--fg);font-weight:600}.rw:last-child{border:0}
+.rw input:not(.sw){flex:1;min-width:0;text-align:right;background:none;border:0;color:var(--mut);font:inherit;outline:0}
+.bt{color:var(--acc);font-weight:700}.rw small,.nt{color:var(--mut);font-weight:500;font-size:13px;line-height:1.4}.nt{padding:8px 8px}
+.sw{appearance:none;width:51px;height:31px;border-radius:16px;background:color-mix(in srgb,var(--fg) 25%,transparent);position:relative;transition:background .25s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.sw:checked{background:#34c759}.sw:checked::after{transform:translateX(20px)}
+textarea.rw{height:120px;font:12px monospace;background:none;border:0;color:var(--mut)}
+
+body{grid-template-columns:minmax(0,1fr)}
+#lbs{flex:none;height:46px;width:auto;padding:0 16px}
+.rw input:not(.sw){width:auto;padding:0;border:0;border-radius:0}
+
+#bset{position:absolute;z-index:12;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--fg) 10%,transparent)}
+/* kartu tekan lama */
+.lbt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.lbt.lpr{transform:scale(1.14)!important;transition:transform .45s}
+#lpv{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:24px;color:#fff;--mut:rgba(255,255,255,.78);background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+#lpv.o{opacity:1;visibility:visible;transition-delay:0s}
+.lpc{width:min(320px,100%);display:grid;justify-items:center;gap:18px;text-align:center}
+.lpi .lbt{width:96px;height:96px;font-size:42px;border-radius:27px;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.lpt{display:grid;justify-items:center;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .3s .12s,transform .45s .12s cubic-bezier(.2,.9,.3,1)}
+#lpv.o .lpt{opacity:1;transform:none}
+.lpt b{font-size:24px;font-weight:800}.lpt p{color:var(--mut);font-size:14.5px;line-height:1.5}
+/* Pengaturan di dalam laci */
+#p-p #lib,#p-p #libd{position:static;inset:auto;z-index:auto;display:flex;flex-direction:column;padding-top:0;background:none;visibility:visible;transform:none;opacity:1;transition:none}
+#p-p #libd:not(.o){display:none}
+#p-p:has(#libd.o) #lib{display:none}
+#p-p #lbx{display:none}
+#p-p .lbh{padding:0 0 6px}
+#p-p #lbs{margin:8px 0 12px}
+#p-p #lbg{overflow:visible;flex:none;padding:4px 0 24px}
+#p-p #ldt{margin:6px 0 10px}
+#p-p #ldb{overflow:visible;flex:none;padding:0 0 24px}
+#bset.lv{background:#ff375f;color:#fff;animation:lvp 1.6s infinite}@keyframes lvp{50%{box-shadow:0 0 0 7px rgba(255,55,95,.25)}}
+#stg{position:absolute;inset:0;z-index:21;pointer-events:none;display:none;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px 24px}
+#app.bc #stg{display:flex}#app.bc .meta,#app.bc .foot,#app.bc #isl,#app.bc #bset{display:none}
+#app.bc #lyr{padding-top:100px;padding-bottom:34vh}
+.sgn{display:flex;gap:12px;align-items:center;padding:10px 16px 10px 10px;border-radius:22px;background:rgba(0,0,0,.4);backdrop-filter:blur(16px);width:fit-content;max-width:78%;color:#fff}
+.sgn img{width:46px;height:46px;border-radius:11px;object-fit:cover}.sgn div{min-width:0}.sgn b,.sgn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgn small{opacity:.7}
+.sgm{display:grid;gap:8px}.sgq{color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.4);width:fit-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgq:empty{display:none}
+.sgf{display:grid;gap:6px;justify-items:start}.sgf div{padding:8px 13px;border-radius:15px;background:rgba(0,0,0,.45);color:#fff;font-size:14px;max-width:92%;animation:nccin .4s both}.sgf b{color:#ffd166;margin-right:6px}
+#sgx{position:absolute;pointer-events:auto;top:calc(env(safe-area-inset-top,0px) + 20px);right:16px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;opacity:.3;display:grid;place-items:center}
+#app.nw .sgn,#app.nq .sgq,#app.nf .sgf{display:none}
+#app.bc.bgh{background:#000}#app.bc.bgg{background:#00b140}
 </style></head><body>
  <div id="app">
  <div id="sb" aria-hidden="true"><span id="clk">9:41</span><span class="sbi"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2.3 0 4.4.9 6 2.4l1-1.1A10.6 10.6 0 0 0 8.5.8 10.6 10.6 0 0 0 1.5 3.6l1 1.1a8.9 8.9 0 0 1 6-2.4zm0 3.6c1.4 0 2.6.5 3.6 1.4l1-1.1a7.2 7.2 0 0 0-9.2 0l1 1.1c1-.9 2.2-1.4 3.6-1.4zm0 3.5c.7 0 1.3.3 1.8.7L8.5 12 6.7 10.1c.5-.4 1.1-.7 1.8-.7z"/></svg><svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.8" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg></span></div>
@@ -329,10 +389,14 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
   <div id="gr" role="button" tabindex="0" aria-label="Buka menu. Ketuk atau tarik ke atas"><i></i></div>
 
  </footer>
+ <button class="ib" id="bset" aria-label="Pengaturan"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+ <div id="stg" aria-hidden="true"><div class="sgn"><img class="cv" alt=""><div><b class="tt"></b><small class="ta"></small></div></div><div class="sgm"><div class="sgq" id="sgq"></div><div class="sgf" id="sgf"></div></div><button class="ib" id="sgx" aria-label="Keluar siaran">✕</button></div>
+ <div id="lib" aria-hidden="true"><div class="lbh"><div><small id="lbhi">Pengaturan</small><h1>Pengaturan</h1></div><button class="ib" id="lbx" aria-label="Tutup"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.3 5.7L12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button></div><input id="lbs" type="search" placeholder="Cari pengaturan" aria-label="Cari pengaturan"><div id="lbg"></div></div>
+ <div id="libd" aria-hidden="true"><div class="lbh"><button class="pill" id="lbb">‹ Pengaturan</button></div><h2 id="ldt"></h2><div id="ldb"></div></div>
  <div id="aq" aria-hidden="true"><div class="aqh"><button class="ib" id="aqx" aria-label="Kembali"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button><b>Antrean</b><button class="pill" id="aqc">Kosongkan</button></div><div class="aqb"><div class="aqs">Sedang diputar</div><div id="aqn"></div><div id="aql"></div></div></div>
  <div id="sc"></div>
  <div id="sh" role="dialog" aria-label="Antrean dan lirik">
-  <div id="shh"><div id="shgrab" role="button" aria-label="Tutup menu. Ketuk atau tarik ke bawah"><i></i></div><div class="tabrow"><div class="tabs"><button data-t="s" aria-selected="true">Tambah</button><button data-t="q" aria-selected="false">Antrean</button><button data-t="c" aria-selected="false">Koleksi</button><button data-t="l" aria-selected="false">Lirik</button><button data-t="x" aria-selected="false">Pemutar</button></div><button class="ib" id="bcast" data-i="cast" data-z="20" aria-label="Cast"></button></div></div>
+  <div id="shh"><div id="shgrab" role="button" aria-label="Tutup menu. Ketuk atau tarik ke bawah"><i></i></div><div class="tabrow"><div class="tabs"><button data-t="s" aria-selected="true">Tambah</button><button data-t="q" aria-selected="false">Antrean</button><button data-t="c" aria-selected="false">Koleksi</button><button data-t="p" aria-selected="false">Pengaturan</button></div><button class="ib" id="bcast" data-i="cast" data-z="20" aria-label="Cast"></button></div></div>
   <div id="p-s">
    <form id="sf" style="display:flex;gap:8px"><input id="si" type="search" placeholder="Judul, artis, link YouTube atau Spotify" aria-label="Cari lagu"></form>
    <div id="sgl"></div>
@@ -343,6 +407,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
    <div id="rs" style="margin:8px 0"></div><p class="hint">Satu pencarian untuk semua sumber: YouTube, iTunes, Deezer, Audius, dan Spotify (opsional, isi kunci di tab Pemutar). Cover dan judul diambil dari katalog resmi, audio penuh dari YouTube atau Audius, lirik dicari otomatis.</p></div>
   <div id="p-q" hidden></div>
   <div id="p-c" hidden><div class="seg col"><button data-col="fav" aria-pressed="true">Favorit</button><button data-col="his" aria-pressed="false">Riwayat</button></div><div id="cl"></div></div>
+  <div id="p-p" hidden></div>
   <div id="p-g" hidden></div>
   <div id="p-x" hidden><div style="display:grid;gap:10px"><div class="hint" style="font-weight:800">Tampilan</div><div style="display:grid;gap:10px">
    <div class="hint">Tema</div><div class="chips wr" id="thc"></div>
@@ -984,8 +1049,8 @@ const PIPED=['https://pipedapi.kavin.rocks','https://api.piped.private.coffee','
 const ytId=q=>{const m=q.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null};
 const clk=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};clk();setInterval(clk,15000);
 /* Sheet */
-function openSh(t){LT=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['s','q','c','l','g','x'].forEach(k=>$('#p-'+k).hidden=k!==t);$('#sh').classList.add('o');$('#sc').classList.add('o');$('#sc').classList.toggle('lt',t==='g');if(t==='x'){drawX();drawPerm();drawSyc()}if(t==='c')drawCol();if(t==='l')drawLP();if(t==='s')setTimeout(()=>$('#si').focus({preventScroll:true}),350)}
-function closeSh(){$('#sh').classList.remove('o');$('#sc').classList.remove('o')}
+function openSh(t){if(t==='l'||t==='x'){openSh('p');window.libAdopt&&libAdopt(t);return}if(t==='p'&&!$('#sh').classList.contains('o')&&window.libShow)libShow();LT=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['s','q','c','l','g','x','p'].forEach(k=>$('#p-'+k).hidden=k!==t);$('#sh').classList.add('o');$('#sc').classList.add('o');$('#sc').classList.toggle('lt',t==='g');if(t==='x'){drawX();drawPerm();drawSyc()}if(t==='c')drawCol();if(t==='l')drawLP();if(t==='s')setTimeout(()=>$('#si').focus({preventScroll:true}),350)}
+function closeSh(){$('#sh').classList.remove('o');$('#sc').classList.remove('o');window.libRelease&&libRelease()}
 $('#sc').onclick=closeSh;$$('.tabs button').forEach(b=>b.onclick=()=>openSh(b.dataset.t));
 function drawQ(){saveQ();$('#p-q').innerHTML=T.length?`<div class="row" style="justify-content:space-between;align-items:center"><span class="hint">${T.length} lagu</span><button class="pill" data-c="1">Kosongkan</button></div>`+T.map((t,i)=>`<div class="qi${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0">${t.cover?`<img src="${esc(t.cover)}" alt="">`:'<img alt="">'}<div><b>${esc(t.title)}</b><small>${esc(t.artist||'Artis tidak diketahui')}</small></div><button class="xr" data-r="${i}" aria-label="Hapus dari antrean">${ic('x',18)}</button></div>`).join(''):'<p class="hint">Antrean masih kosong.</p>'}
 $('#p-q').onclick=e=>{const r=e.target.closest('[data-r]');if(r){e.stopPropagation();rem(+r.dataset.r);return}if(e.target.closest('[data-c]'))return clearQ();const b=e.target.closest('.qi');if(b){load(+b.dataset.i);closeSh()}};
@@ -1130,7 +1195,7 @@ $('#pm').onclick=e=>{const b=e.target.closest('[data-p]');if(b&&window.Android)A
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawPerm()});
 function firstRun(){const p=permInfo();if(!p)return;let seen=false;try{seen=localStorage.getItem('pl:pm1')}catch(e){}
  if(!(p.notif&&p.overlay&&p.battery)&&!seen){try{localStorage.setItem('pl:pm1','1')}catch(e){}setTimeout(()=>{openSh('x');toast('Aktifkan izin dulu supaya Dynamic Island dan latar belakang jalan')},700)}}
-window.onBack=()=>{if(!$('#shr').hidden){closeShare();return true}if(selMode){selOff();return true}if($('#sh').classList.contains('o')){closeSh();return true}if(open){open=false;setIsl();return true}return false};
+window.onBack=()=>{if($('#lpv')&&$('#lpv').classList.contains('o')){lpClose();return true}if(!$('#shr').hidden){closeShare();return true}if(selMode){selOff();return true}if($('#libd').classList.contains('o')&&$('#sh').classList.contains('o')){$('#lbb').click();return true}if($('#sh').classList.contains('o')){closeSh();return true}if(open){open=false;setIsl();return true}return false};
 
 /* ======================================================================
    VERSI 2. Jaringan, pencarian terpadu, cover resmi, koleksi, lirik akurat,
@@ -1623,7 +1688,7 @@ const shH=()=>SHEL.offsetHeight||400;
 function shPos(y){SHEL.style.transform='translateY('+y+'px)';SCEL.style.opacity=String(Math.max(0,Math.min(1,1-y/shH())))}
 function shDragStart(){SHEL.classList.add('dg');SCEL.classList.add('dg')}
 function shDragEnd(open){SHEL.classList.remove('dg');SCEL.classList.remove('dg');void SHEL.offsetHeight;SHEL.style.transform='';SCEL.style.opacity='';if(open)openSh(LT);else closeSh()}
-function shPanelOnly(){$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===LT));['s','q','c','l','g','x'].forEach(k=>$('#p-'+k).hidden=k!==LT)}
+function shPanelOnly(){$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===LT));['s','q','c','l','g','x','p'].forEach(k=>$('#p-'+k).hidden=k!==LT)}
 (()=>{const gr=$('#gr');let g=null;
  gr.addEventListener('pointerdown',e=>{g={y:e.clientY,t:performance.now(),d:0,on:false};try{gr.setPointerCapture(e.pointerId)}catch(x){}});
  gr.addEventListener('pointermove',e=>{if(!g)return;const dy=g.y-e.clientY;g.d=dy;if(!g.on&&dy>6){g.on=true;shPanelOnly();shDragStart()}if(g.on)shPos(Math.max(0,shH()-dy))});
@@ -1668,7 +1733,7 @@ renderLyr();drawQ();setIsl();applyUI();drawSR();drawX();drawPerm();drawRecent();
 nc.addEventListener('click',e=>{if(e.target===nc)closeNC()});
 function wake(){ft.classList.remove('ch');clearTimeout(fT);if(!v.paused&&!aq.classList.contains('o')&&nc.hidden)fT=setTimeout(()=>ft.classList.add('ch'),4000)}
 ['pointerdown','touchstart','wheel','keydown'].forEach(e=>$('#app').addEventListener(e,wake,{passive:true}));
-const row=(t,i,c)=>`<div class="aqi ${c||''}${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0"><img alt="" ${t.cover?`src="${esc(t.cover)}"`:''}><div><b>${esc(t.title)}</b><small>${esc(t.artist||'Artis tidak diketahui')}</small></div>${i===cur?'<div class="eqb" style="flex:none"><i></i><i></i><i></i></div>':`<button data-r="${i}" aria-label="Hapus">${ic('x',18)}</button>`}</div>`;
+const row=(t,i,c)=>`<div class="aqi ${c||''}${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0"><img alt="" ${t.cover?`src="${esc(t.cover)}"`:''}><div><b>${esc(t.title)}</b><small>${esc(t.artist||'Artis tidak diketahui')}${t.req&&window.showReq&&showReq()?' · @'+esc(t.req):''}</small></div>${i===cur?'<div class="eqb" style="flex:none"><i></i><i></i><i></i></div>':`<button data-r="${i}" aria-label="Hapus">${ic('x',18)}</button>`}</div>`;
 function drawAQ(){aq.classList.toggle('pl',!v.paused);if(!T.length){$('#aqn').innerHTML='<p class="aqe">Belum ada lagu.</p>';$('#aql').innerHTML='';return}
 const n=cur>=0?T[cur]:null;$('#aqn').innerHTML=n?row(n,cur):'';
 const nx=T.map((t,i)=>i>cur?row(t,i):'').join(''),pr=T.map((t,i)=>i<cur?row(t,i,'pv2'):'').join('');
@@ -1709,4 +1774,157 @@ $('#oreset').onclick=()=>{K.forEach(([k,d])=>ST[k]=d);svS();show();try{natState(
 show()})();
 
 (()=>{const f=()=>{const h=window.visualViewport?visualViewport.height:innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');window.scrollTo(0,0)};f();addEventListener('resize',f);if(window.visualViewport){visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f)}})();
+
+/* ===== Pustaka pengaturan + integrasi live (!play) ===== */
+(()=>{$('#p-p').append($('#lib'),$('#libd'));const lib=$('#lib'),dt=$('#libd'),df={tk:'',tkOn:false,wNow:true,wQ:true,wChat:true,bg:'tema',name:'',showReq:true,tw:'',twOn:false,yt:'',ytk:'',ytOn:false,pre:'!',cd:20,max:3,skipMod:true,lp:'tiktok',lurl:'',lkey:'',lres:720,lfps:30,lkb:2500,laud:'mic',lori:'p'},lv=Object.assign(df,jget('pl:lv',{})),sv=()=>jset('pl:lv',lv);
+window.showReq=()=>lv.showReq!==false;
+const LVS={cd:{},log:[],st:{tw:'Mati',yt:'Mati',tk:'Mati'},feed:[],ws:null,yid:0};
+const CATS=[['Akun',[['Profil','@','#5e8bff,#7a5cff','profil'],['Spotify','♫','#2fd870,#12a150','sp'],['Twitch','T','#a970ff,#6f3fe0','twitch'],['YouTube','▶','#ff6b6b,#d61f1f','youtube']]],
+['Siaran',[['Mulai','●','#ff4d6d,#c9184a','go'],['Widget','▦','#ffb340,#ff7a00','widget'],['Latar','◐','#34c759,#1a8f3a','latar'],['TikTok','♪','#2b2b33,#000','tiktok']]],
+['Studio HP',[['Tujuan','⇄','#ff375f,#b3002e','ldest'],['Kualitas','◧','#5e5ce6,#32308f','lq'],['Mulai Live','●','#ff453a,#b3140b','llive'],['Panduan','?','#8e8e99,#5b5b66','lguide']]],
+['Live',[['Sambungan','⚡','#f5c542,#e69500','konek'],['Perintah','!','#ff5ca8,#d1236f','cmd'],['Riwayat','≡','#35c4e8,#1a82d6','log'],['Bantuan','?','#8e8e99,#5b5b66','help']]],
+['Pemutar',[['Tampilan','Aa','#7d7aff,#4b3fd6','ad','','Tema'],['Island','◖','#2c2c34,#000','ad','','Dynamic Island'],['Lirik','♬','#ff8a5c,#e0452a','l','l'],['Koleksi','★','#ffd23f,#f0a000','c','c']]],
+['Data',[['Cache','⌫','#5ad1c0,#1b9a8a','cache'],['Cadangan','⇪','#66a6ff,#2f6fe0','bak'],['Tentang','i','#a0a0aa,#6d6d78','about'],['Reset','⟲','#ff6a5c,#c92a1e','reset']]]];
+const tile=(t,ci)=>`<div class="lbt" style="background:linear-gradient(145deg,${t[2].split(',')[0]},${t[2].split(',')[1]})" data-c="${ci}" data-t="${t[3]}" data-sh="${t[4]||''}" data-sc="${t[5]||''}" role="button" tabindex="0" aria-label="${t[0]}">${t[1]}</div>`;
+function grid(q){const g=$('#lbg');$('#lbhi').textContent=lv.name?'Halo, '+lv.name:'Semua pengaturan';q=(q||'').trim().toLowerCase();
+ if(q){const all=CATS.flatMap(([c,ts],ci)=>ts.map(t=>[t,ci])).filter(([t])=>t[0].toLowerCase().includes(q));g.innerHTML=all.length?`<div class="lbf">${all.map(([t,ci])=>`<div class="lbr" data-t="${t[3]}" data-sh="${t[4]||''}" data-sc="${t[5]||''}" role="button" tabindex="0">${tile(t,ci).replace('data-c','data-x')}<span>${t[0]}</span></div>`).join('')}</div>`:'<p class="nt" style="grid-column:1/-1">Tidak ada yang cocok.</p>';return}
+ g.innerHTML=CATS.map(([c,ts],ci)=>`<div><div class="lbc">${ts.map(t=>tile(t,ci)).join('')}</div><div class="lbn">${c}</div></div>`).join('')}
+/* ---- tekan lama ikon: kartu nama + deskripsi, latar diburamkan ---- */
+const DESC={'Profil':'Nama kamu untuk sapaan di Pengaturan, dan pilihan menampilkan nama peminta lagu di antrean.','Spotify':'Menghubungkan Spotify supaya hasil pencarian lagu lebih lengkap.','Twitch':'Membaca chat publik channel Twitch supaya penonton bisa meminta lagu.','YouTube':'Membaca chat live YouTube lewat API key, untuk permintaan lagu dari penonton.','Mulai':'Mode siaran: layar bersih berisi lirik besar, lagu yang diputar, antrean, dan chat live.','Widget':'Pilih apa saja yang tampil di mode siaran: lagu, antrean, dan chat. Ada scene cepat.','Latar':'Warna latar mode siaran, termasuk hijau untuk chroma key.','TikTok':'Menyambungkan chat TikTok lewat penghubung WebSocket, misalnya TikFinity.','Tujuan':'Pilih platform live (TikTok, Instagram, YouTube, dan lainnya) lalu isi alamat server dan kunci siaran.','Kualitas':'Atur resolusi, fps, bitrate, arah layar, dan sumber suara siaran.','Mulai Live':'Mulai atau hentikan siaran layar HP ke platform yang dipilih.','Panduan':'Langkah singkat memakai Studio HP untuk live.','Sambungan':'Nyalakan atau matikan chat Twitch, YouTube, dan TikTok, serta lihat statusnya.','Perintah':'Atur awalan perintah chat, jeda per orang, batas lagu, dan siapa yang boleh !skip.','Riwayat':'Daftar permintaan lagu terakhir dari penonton.','Bantuan':'Daftar perintah chat yang bisa dipakai penonton.','Tampilan':'Tema dan tampilan pemutar, beserta pengaturan Pemutar lainnya.','Island':'Dynamic Island di luar aplikasi: izin, uji tampil, dan posisinya.','Lirik':'Sinkron AI, versi lirik lain, kata per kata, kalibrasi ketuk, dan geser waktu.','Koleksi':'Lagu favorit dan riwayat putar kamu.','Cache':'Hapus ingatan sumber lirik per lagu. Favorit tidak ikut terhapus.','Cadangan':'Salin pengaturan ke teks atau pulihkan dari cadangan.','Tentang':'Versi aplikasi dan info data.','Reset':'Hapus semua pengaturan Pustaka. Antrean dan koleksi tetap ada.'};
+let LPsup=false,lpTm=0,lpEl=null,lpX=0,lpY=0;
+function lpClose(){const v=$('#lpv');if(!v||!v.classList.contains('o'))return;const src=v._src,ic=v.querySelector('.lpi .lbt');v.classList.remove('o');
+ if(src&&ic){try{const r=src.getBoundingClientRect(),t=ic.getBoundingClientRect();ic.animate([{transform:'none'},{transform:`translate(${r.left+r.width/2-t.left-t.width/2}px,${r.top+r.height/2-t.top-t.height/2}px) scale(${r.width/t.width})`}],{duration:260,easing:'ease-in',fill:'forwards'})}catch(e){}}
+ setTimeout(()=>{if(src)src.style.visibility=''},250);v._src=null}
+window.lpClose=lpClose;
+function lpOpen(tl){const row=tl.closest('[data-t]'),name=tl.getAttribute('aria-label')||'';let v=$('#lpv');
+ if(v&&v.classList.contains('o'))return;
+ if(!v){v=document.createElement('div');v.id='lpv';$('#app').appendChild(v);
+  v.onclick=e=>{if(e.target.closest('[data-lp="go"]')){const r=v._row;lpClose();LPsup=false;if(r)setTimeout(()=>r.click(),120);return}if(!e.target.closest('.lpi,.lpt'))lpClose()}}
+ v._row=row;v._src=tl;
+ v.innerHTML=`<div class="lpc"><div class="lpi"></div><div class="lpt"><b>${esc(name)}</b><p>${esc(DESC[name]||'')}</p><button class="pill pri" data-lp="go">Buka</button></div></div>`;
+ const ic=tl.cloneNode(true);ic.classList.remove('lpr');v.querySelector('.lpi').appendChild(ic);
+ const r=tl.getBoundingClientRect();v.classList.add('o');const t=ic.getBoundingClientRect();tl.style.visibility='hidden';
+ try{ic.animate([{transform:`translate(${r.left+r.width/2-t.left-t.width/2}px,${r.top+r.height/2-t.top-t.height/2}px) scale(${r.width/t.width})`},{transform:'none'}],{duration:460,easing:'cubic-bezier(.2,.9,.3,1.12)'})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function lpCancel(){clearTimeout(lpTm);if(lpEl){lpEl.classList.remove('lpr');lpEl=null}}
+$('#lbg').addEventListener('pointerdown',e=>{const tl=e.target.closest('.lbt');if(!tl)return;lpCancel();lpX=e.clientX;lpY=e.clientY;lpEl=tl;tl.classList.add('lpr');
+ lpTm=setTimeout(()=>{const t=lpEl;lpCancel();if(t){LPsup=true;lpOpen(t)}},450)});
+$('#lbg').addEventListener('pointermove',e=>{if(lpEl&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)lpCancel()});
+['pointerup','pointercancel','pointerleave'].forEach(k=>$('#lbg').addEventListener(k,()=>{lpCancel();setTimeout(()=>{LPsup=false},350)}));
+$('#lbg').oncontextmenu=e=>{const tl=e.target.closest('.lbt');if(tl){e.preventDefault();if(!LPsup){lpCancel();LPsup=true;lpOpen(tl)}}};
+$('#lbg').onclick=e=>{if(LPsup){LPsup=false;return}const t=e.target.closest('[data-t]');if(!t)return;const sh=t.dataset.sh;if(sh==='l')adopt('','l');else if(sh)openSh(sh);else if(t.dataset.t==='ad')adopt(t.dataset.sc,'x');else det(t.dataset.t)};
+$('#lbs').oninput=e=>grid(e.target.value);
+window.openLib=()=>openSh('p');
+window.libRelease=()=>{release();dt.classList.remove('o')};window.libShow=()=>{release();dt.classList.remove('o');grid($('#lbs').value)};window.libAdopt=t=>adopt('',t);
+function closeLib(){libRelease();closeSh()}
+$('#lbx').onclick=closeLib;$('#lbb').onclick=()=>{release();dt.classList.remove('o')};
+$('#bset').onclick=e=>{e.stopPropagation();openLib()};
+const gp=(t,r,n)=>`<div class="gt">${t||''}</div><div class="grp">${r}</div>${n?`<p class="nt">${n}</p>`:''}`,
+rIn=(l,k,ph,ty)=>`<label class="rw"><span>${l}</span><input data-k="${k}" type="${ty||'text'}" placeholder="${ph||''}" value="${esc(lv[k]??'')}" autocomplete="off" autocapitalize="off"></label>`,
+rSw=(l,k)=>`<label class="rw"><span>${l}</span><input class="sw" data-k="${k}" type="checkbox"${lv[k]?' checked':''}></label>`,
+rBt=(l,a)=>`<button class="rw bt" data-a="${a}">${l}</button>`,
+stt=k=>`<div class="rw"><span>${{tw:'Twitch',yt:'YouTube',tk:'TikTok'}[k]}</span><small id="st-${k}">${esc(LVS.st[k])}</small></div>`;
+const D={
+ profil:()=>['Profil',gp('',rIn('Nama','name','Namamu')+rSw('Tampilkan peminta lagu di antrean','showReq'))],
+ sp:()=>['Spotify',gp('',rBt('Buka pengaturan Spotify','sp'),'Client ID dan Secret Spotify diisi di tab Pemutar. Dipakai agar hasil pencarian lebih lengkap.')],
+ twitch:()=>['Twitch',gp('Channel',rIn('Channel / link','tw','namachannel'),'Tanpa login. Aplikasi hanya membaca chat publik.')],
+ youtube:()=>['YouTube',gp('Live',rIn('Link / ID video live','yt','https://youtube.com/watch?v=...')+rIn('API key','ytk','AIza...','password'),'Butuh YouTube Data API v3 key (gratis dari Google Cloud). Kunci hanya disimpan di perangkat ini.')],
+ go:()=>['Mulai siaran',gp('',rBt('Mulai Mode Siaran','go'),'Layar jadi bersih: lirik besar, lagu yang diputar, antrean, dan chat live. Tangkap layar ini lewat TikTok Live Studio, perekam layar, atau OBS. Ketuk pojok kanan atas untuk keluar.')],
+ widget:()=>['Widget',gp('Tampil di siaran',rSw('Lagu diputar','wNow')+rSw('Antrean berikutnya','wQ')+rSw('Chat live','wChat'))+gp('Scene cepat',rBt('Lirik saja','sc:lyr')+rBt('Gabungan','sc:all')+rBt('Fokus chat','sc:chat'))],
+ latar:()=>['Latar',gp('Warna latar',[['tema','Ikuti tema'],['hitam','Hitam'],['hijau','Hijau chroma key']].map(([b,n])=>`<button class="rw bt" data-a="bg:${b}"><span>${n}</span><span>${lv.bg===b?'✓':''}</span></button>`).join(''),'Hijau dipakai untuk chroma key di OBS atau TikTok Live Studio.')],
+ tiktok:()=>['TikTok',gp('Penghubung',rIn('Alamat WebSocket','tk','ws://192.168.1.5:21213'),'TikTok tidak punya API chat publik. Jalankan penghubung seperti TikFinity atau tiktok-live-connector di PC atau HP lain, lalu isi alamat WebSocket-nya. Pesan JSON berisi comment dan nickname didukung. Nyalakan saklarnya di Live > Sambungan.')],
+ konek:()=>['Sambungan',gp('Chat live',rSw('Twitch chat','twOn')+rSw('YouTube live chat','ytOn')+rSw('TikTok (lewat penghubung)','tkOn')+stt('tw')+stt('yt')+stt('tk'),'Setelah tersambung, penonton bisa mengetik '+esc(lv.pre)+'play judul lagu di chat.')],
+ cmd:()=>['Perintah',gp('Aturan',rIn('Awalan perintah','pre','!')+rIn('Jeda per orang (detik)','cd','20','number')+rIn('Maks. lagu per orang','max','3','number')+rSw('!skip hanya moderator','skipMod'))],
+ log:()=>['Riwayat',gp('Permintaan terakhir',LVS.log.length?LVS.log.map(l=>`<div class="rw"><span><b>${esc(l.u)}</b><br><small>${esc(l.x)}</small></span></div>`).join(''):'<div class="rw"><small>Belum ada permintaan.</small></div>')+gp('',rBt('Hapus riwayat','clr'))],
+ help:()=>['Bantuan',gp('Perintah chat',`<div class="rw"><span>${esc(lv.pre)}play judul artis<br><small>Cari dan tambah ke antrean, lirik muncul otomatis</small></span></div><div class="rw"><span>${esc(lv.pre)}skip<br><small>Lewati lagu</small></span></div><div class="rw"><span>${esc(lv.pre)}np<br><small>Lagu yang sedang diputar</small></span></div><div class="rw"><span>${esc(lv.pre)}antrean<br><small>3 lagu berikutnya</small></span></div>`,'Balasan tidak dikirim ke chat. Hasilnya tampil di layar aplikasi, jadi cocok untuk ditangkap di OBS atau layar live.')],
+ cache:()=>['Cache',gp('',rBt('Hapus cache sumber lirik','cache'),'Menghapus ingatan sumber lirik per lagu. Koleksi dan favorit tidak ikut terhapus.')],
+ bak:()=>['Cadangan',gp('',rBt('Salin pengaturan','exp')+'<textarea class="rw" id="bkt" placeholder="Tempel cadangan di sini untuk memulihkan"></textarea>'+rBt('Pulihkan dari teks','imp'))],
+ about:()=>['Tentang',gp('',`<div class="rw"><span>Pemutar Lirik</span><small>versi 4.1</small></div><div class="rw"><span>Data</span><small>tersimpan di perangkat</small></div>`)],
+ reset:()=>['Reset',gp('',rBt('Hapus semua pengaturan Pustaka','rst'),'Ketuk dua kali untuk mengonfirmasi. Antrean dan koleksi tidak berubah.')]};
+
+/* ---- Studio HP: siarkan layar ke TikTok, Instagram, dll lewat RTMP ---- */
+const PRE={tiktok:'',instagram:'rtmps://live-upload.instagram.com:443/rtmp/',youtube:'rtmp://a.rtmp.youtube.com/live2',facebook:'rtmps://live-api-s.facebook.com:443/rtmp/',twitch:'rtmp://live.twitch.tv/app',custom:''},
+PLN={tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',facebook:'Facebook',twitch:'Twitch',custom:'Server lain'},
+PNT={tiktok:'Alamat server dan kunci siaran diambil dari TikTok LIVE Studio atau LIVE Producer. TikTok hanya memberikannya untuk akun yang memenuhi syarat.',instagram:'Kunci siaran diambil dari Live Producer Instagram di komputer. Biasanya kunci hanya berlaku untuk satu siaran, jadi ambil yang baru tiap mau live.',youtube:'Ambil kunci di YouTube Studio, menu Buat, lalu Mulai siaran langsung.',facebook:'Ambil alamat dan kunci dari Live Producer Facebook.',twitch:'Ambil kunci di Dashboard Kreator Twitch, menu Pengaturan, lalu Siaran.',custom:'Isi alamat server RTMP atau RTMPS dan kunci dari layanan yang kamu pakai.'};
+LVS.live=false;LVS.lm='';LVS.t0=0;
+const pk=(t,arr,pre,cur)=>gp(t,arr.map(([k,n])=>`<button class="rw bt" data-a="${pre}${k}"><span>${n}</span><span>${String(cur)===String(k)?'✓':''}</span></button>`).join(''));
+const rer=k=>{const s=$('#ldb').scrollTop;det(k);$('#ldb').scrollTop=s};
+Object.assign(D,{
+ ldest:()=>['Tujuan live',pk('Platform',Object.entries(PLN),'lp:',lv.lp)+gp('Server',rIn('Alamat server','lurl','rtmp://...')+rIn('Kunci siaran','lkey','Tempel kunci','password'),esc(PNT[lv.lp]||'')+' Kunci hanya disimpan di HP ini dan tidak ikut Cadangan.')],
+ lq:()=>['Kualitas',pk('Resolusi',[[540,'540p · hemat kuota'],[720,'720p · disarankan'],[1080,'1080p · butuh sinyal kuat']],'lr:',lv.lres)+pk('Bingkai per detik',[[24,'24 fps'],[30,'30 fps'],[60,'60 fps']],'lf:',lv.lfps)+pk('Arah layar',[['p','Potret (tegak)'],['l','Lanskap (miring)']],'lo:',lv.lori)+pk('Suara',[['mic','Mikrofon'],['int','Suara HP (Android 10+)'],['none','Tanpa suara']],'la:',lv.laud)+gp('Bitrate video',rIn('Kbps','lkb','2500','number'),'720p 30 fps: 2500 sampai 4000. Kalau siaran sering putus atau patah, turunkan angka ini atau resolusinya. Pilih arah layar sesuai aplikasi yang disiarkan (game biasanya lanskap).')],
+ llive:()=>['Mulai live',gp('Status',`<div class="rw"><span>Status</span><small id="lst">${esc(LVS.lm||'Belum siaran')}</small></div><div class="rw"><span>Durasi</span><small id="ltm">00:00</small></div><div class="rw"><span>Tujuan</span><small>${esc(PLN[lv.lp]||'')}</small></div>`)+gp('',rBt(LVS.live?'Hentikan siaran':'Mulai siaran','lgo'),LVS.live?'Semua yang tampil di layar ikut tersiar. Hentikan dari sini atau lewat tombol di notifikasi.':'Ketuk Mulai, izinkan rekam layar, lalu buka aplikasi atau game yang mau disiarkan.')],
+ lguide:()=>['Panduan live',gp('Langkah',['Ambil alamat server dan kunci siaran dari platform tujuan (catatannya ada di halaman Tujuan).','Isi di Tujuan, lalu atur Kualitas.','Buka Mulai Live, ketuk Mulai siaran, dan izinkan rekam layar.','Buka aplikasi atau game yang mau disiarkan. Penonton melihat layar HP kamu.','Nyalakan Jangan Ganggu supaya notifikasi pribadi tidak ikut tersiar.'].map((t,i)=>`<div class="rw"><span>${i+1}. ${t}</span></div>`).join(''),'TikTok dan Instagram tidak menerima siaran langsung dari aplikasi lain tanpa alamat server dan kunci. Syarat akun ditentukan masing-masing platform.')]});
+function liveGo(){
+ if(LVS.live){try{Android.liveStop()}catch(e){}return}
+ if(!(window.Android&&Android.liveStart))return toast('Siaran HP hanya jalan di aplikasi APK');
+ const u=(lv.lurl||'').trim(),k=(lv.lkey||'').trim();
+ if(!/^rtmps?:\/\/\S+/i.test(u))return toast('Isi alamat server di Tujuan (diawali rtmp:// atau rtmps://)');
+ if(!k)return toast('Isi kunci siaran di Tujuan');
+ const c={url:u.replace(/\/+$/,'')+'/'+k.replace(/^\/+/,''),res:lv.lres||720,fps:lv.lfps||30,kbps:Math.min(8000,Math.max(500,lv.lkb||2500)),aud:lv.laud||'mic',ori:lv.lori||'p'};
+ LVS.lm='Meminta izin';if(cur2==='llive')rer('llive');
+ Android.liveStart(JSON.stringify(c))}
+window.liveStatus=(s,m)=>{LVS.live=s==='live'||s==='connecting';LVS.lm=m||'';LVS.t0=s==='live'?Date.now():0;
+ $('#bset').classList.toggle('lv',s==='live');
+ if(cur2==='llive'&&dt.classList.contains('o'))rer('llive');if(m)toast(m)};
+setInterval(()=>{const e=$('#ltm');if(e&&LVS.live&&LVS.t0){const s=(Date.now()-LVS.t0)/1000|0,p=n=>String(n).padStart(2,'0');e.textContent=(s>=3600?p(s/3600|0)+':':'')+p(s/60%60|0)+':'+p(s%60)}},1000);
+let cur2='';
+let AD=null,ADh=null;function release(){if(AD&&ADh){while(AD.firstChild)ADh.appendChild(AD.firstChild);AD=null;ADh=null}}
+function adopt(sc,w){release();w=w||'x';const home=$('#p-'+w);if(!home)return;const g=document.createElement('div');g.style.cssText='display:grid;gap:10px';while(home.firstChild)g.appendChild(home.firstChild);AD=g;ADh=home;$('#ldt').textContent=w==='l'?'Lirik':'Tampilan & Pemutar';$('#ldb').innerHTML='';$('#ldb').appendChild(g);try{if(w==='l')drawLP();else{drawX();drawPerm();drawSyc()}}catch(e){}dt.classList.add('o');dt.setAttribute('aria-hidden','false');const h=sc&&[...g.querySelectorAll('.hint')].find(e=>e.textContent.includes(sc));setTimeout(()=>{h?h.scrollIntoView({block:'start'}):$('#ldb').scrollTop=0},60)}
+function det(k){release();cur2=k;const [t,h]=D[k]();$('#ldt').textContent=t;$('#ldb').innerHTML=h;dt.classList.add('o');dt.setAttribute('aria-hidden','false')}
+$('#ldb').onchange=e=>{const i=e.target.closest('[data-k]');if(!i||(AD&&AD.contains(i)))return;const k=i.dataset.k;lv[k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value||0:i.value.trim();sv();if(['tw','twOn','yt','ytk','ytOn','tk','tkOn'].includes(k))sync();if(['wNow','wQ','wChat'].includes(k))applyBc();if(k==='pre')toast('Awalan: '+lv.pre)};
+let rc=0;$('#ldb').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='sp')adopt('Spotify','x')
+ else if(a==='go'){closeLib();setTimeout(stageOn,300)}
+ else if(a.startsWith('sc:')){const m=a.slice(3);lv.wNow=lv.wQ=m!=='lyr'&&m!=='chat';lv.wChat=m!=='lyr';sv();applyBc();det('widget');toast('Scene: '+b.textContent)}
+ else if(a.startsWith('bg:')){lv.bg=a.slice(3);sv();applyBc();det('latar')}
+ else if(a==='clr'){LVS.log=[];det('log')}
+ else if(a.startsWith('lp:')){const k=a.slice(3);lv.lp=k;if(k!=='custom'&&(!lv.lurl||Object.values(PRE).includes(lv.lurl)))lv.lurl=PRE[k];sv();rer('ldest')}
+ else if(a.startsWith('lr:')){lv.lres=+a.slice(3);sv();rer('lq')}
+ else if(a.startsWith('lf:')){lv.lfps=+a.slice(3);sv();rer('lq')}
+ else if(a.startsWith('lo:')){lv.lori=a.slice(3);sv();rer('lq')}
+ else if(a.startsWith('la:')){lv.laud=a.slice(3);sv();rer('lq')}
+ else if(a==='lgo')liveGo()
+ else if(a==='cache'){let n=0;Object.keys(localStorage).filter(k=>k.startsWith('lsm:')).forEach(k=>{localStorage.removeItem(k);n++});toast(n+' cache dihapus')}
+ else if(a==='exp'){const o={};Object.keys(localStorage).filter(k=>k.startsWith('pl:')&&k!=='pl:lv'||k==='pl:lv'&&0).forEach(k=>o[k]=localStorage.getItem(k));const j=JSON.stringify(o);$('#bkt').value=j;try{navigator.clipboard.writeText(j);toast('Disalin ke papan klip')}catch(x){toast('Salin teks di kotak')}}
+ else if(a==='imp'){try{const o=JSON.parse($('#bkt').value);Object.keys(o).filter(k=>k.startsWith('pl:')).forEach(k=>localStorage.setItem(k,o[k]));toast('Dipulihkan, memuat ulang');setTimeout(()=>location.reload(),900)}catch(x){toast('Teks cadangan tidak valid')}}
+ else if(a==='rst'){if(++rc<2){b.textContent='Ketuk lagi untuk konfirmasi';setTimeout(()=>{rc=0},3000);return}rc=0;localStorage.removeItem('pl:lv');toast('Pengaturan Pustaka direset');setTimeout(()=>location.reload(),700)}};
+/* ---- chat live ---- */
+function setSt(k,m){LVS.st[k]=m;const e=$('#st-'+k);if(e)e.textContent=m}
+function note(u,x,ok){LVS.log.unshift({u,x});LVS.log.length=Math.min(LVS.log.length,40);if(ok||/tidak|penuh|sudah/.test(x))toast((ok?'🎵 ':'')+'@'+u+' · '+x);if(cur2==='log'&&dt.classList.contains('o'))det('log')}
+async function reqPlay(u,mod,q){const n=Date.now();if(!mod&&LVS.cd[u]&&n-LVS.cd[u]<(lv.cd||0)*1000)return note(u,'tunggu sebentar');
+ if(!mod&&T.filter((x,i)=>x.req===u&&i>cur).length>=(lv.max||3))return note(u,'antrean penuh untuk '+u);LVS.cd[u]=n;note(u,'mencari: '+q);
+ const S={};await Promise.all([['it',srcIt],['dz',srcDz],['yt',srcYt],['au',srcAu]].map(([k,f])=>f(q).then(a=>S[k]=a).catch(()=>S[k]=[])));
+ const m=E.mergeSearch(S);if(!m.length)return note(u,'tidak ketemu: '+q);const t=toTrack(m[0]);if(T.some(x=>x.key===t.key))return note(u,'sudah ada di antrean');
+ t.req=u;T.push(t);drawQ();if(cur<0||!T[cur]||v.ended)load(T.length-1);note(u,t.title+' - '+(t.artist||''),1)}
+function chat({u,mod,msg}){msg=(msg||'').trim();if(u&&msg){LVS.feed.push({u,msg:msg.slice(0,140)});if(LVS.feed.length>8)LVS.feed.shift()}const p=lv.pre||'!';if(!u||!msg.startsWith(p))return;const [c,...r]=msg.slice(p.length).split(/\s+/),cmd=c.toLowerCase(),q=r.join(' ').trim();
+ if((cmd==='play'||cmd==='putar')&&q)reqPlay(u,mod,q.slice(0,120));
+ else if(cmd==='skip'&&(mod||!lv.skipMod)){$('.nx').click();note(u,'skip',1)}
+ else if(cmd==='np'&&T[cur])toast('🎵 '+T[cur].title+' - '+(T[cur].artist||''));
+ else if(cmd==='antrean'||cmd==='queue'){const n=T.slice(cur+1,cur+4).map(t=>t.title).join(', ');toast(n?'Berikutnya: '+n:'Antrean kosong')}}
+window.liveChat=chat;
+function twStop(){const w=LVS.ws;LVS.ws=null;try{w&&w.close()}catch(e){}setSt('tw','Mati')}
+function twConn(){twStop();const ch=lv.tw.replace(/^.*twitch\.tv\//,'').replace(/^#/,'').trim().toLowerCase();if(!ch)return setSt('tw','Isi nama channel');
+ const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');LVS.ws=ws;setSt('tw','Menyambung…');
+ ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+(10000+Math.random()*80000|0));ws.send('JOIN #'+ch);setSt('tw','Tersambung ke #'+ch)};
+ ws.onmessage=e=>String(e.data).split('\r\n').forEach(l=>{if(l.startsWith('PING'))return ws.send('PONG :tmi.twitch.tv');const m=l.match(/^(?:@(\S+) )?:([^!]+)![^ ]+ PRIVMSG #\S+ :(.*)$/);if(!m)return;const tg={};(m[1]||'').split(';').forEach(p=>{const i=p.indexOf('=');tg[p.slice(0,i)]=p.slice(i+1)});chat({u:tg['display-name']||m[2],mod:tg.mod==='1'||/broadcaster/.test(tg.badges||''),msg:m[3]})});
+ ws.onclose=()=>{if(LVS.ws===ws){setSt('tw','Menyambung ulang…');setTimeout(()=>{if(LVS.ws===ws&&lv.twOn)twConn()},3000)}}}
+function ytStop(){LVS.yid++;setSt('yt','Mati')}
+async function ytConn(){const tok=++LVS.yid,id=((lv.yt||'').match(/[?&]v=([\w-]{11})|youtu\.be\/([\w-]{11})|live\/([\w-]{11})|^([\w-]{11})$/)||[]).slice(1).find(Boolean);if(!id||!lv.ytk)return setSt('yt','Isi link video dan API key');setSt('yt','Menyambung…');
+ try{const j=await(await fetch('https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id='+id+'&key='+encodeURIComponent(lv.ytk))).json(),d=j.items&&j.items[0]&&j.items[0].liveStreamingDetails,cid=d&&d.activeLiveChatId;if(!cid)throw new Error(j.error?j.error.message:'Live tidak aktif');setSt('yt','Tersambung');
+  let pt='',first=true;const loop=async()=>{if(tok!==LVS.yid||!lv.ytOn)return;let w=6000;try{const r=await(await fetch('https://www.googleapis.com/youtube/v3/liveChat/messages?part=snippet,authorDetails&liveChatId='+cid+'&key='+encodeURIComponent(lv.ytk)+(pt?'&pageToken='+pt:''))).json();if(r.error)throw new Error(r.error.message);pt=r.nextPageToken;w=Math.max(r.pollingIntervalMillis||6000,5000);if(!first)(r.items||[]).forEach(it=>{const a=it.authorDetails||{};chat({u:a.displayName,mod:a.isChatModerator||a.isChatOwner,msg:it.snippet&&it.snippet.displayMessage})});first=false}catch(e){setSt('yt',String(e.message||e).slice(0,70))}setTimeout(loop,w)};loop()}catch(e){setSt('yt',String(e.message||e).slice(0,70))}}
+function tkStop(){const w=LVS.tws;LVS.tws=null;try{w&&w.close()}catch(e){}setSt('tk','Mati')}
+function tkConn(){tkStop();const u=(lv.tk||'').trim();if(!/^wss?:\/\//.test(u))return setSt('tk','Isi alamat ws://...');let ws;try{ws=new WebSocket(u)}catch(e){return setSt('tk','Alamat tidak valid')}LVS.tws=ws;setSt('tk','Menyambung…');
+ ws.onopen=()=>setSt('tk','Tersambung');ws.onerror=()=>setSt('tk','Gagal tersambung');
+ ws.onmessage=e=>{try{const j=JSON.parse(e.data),d=j.data||j,ev=j.event||j.type||'';if(ev&&!/chat|comment/i.test(ev))return;chat({u:d.nickname||d.uniqueId||d.user||'penonton',mod:!!(d.isModerator||d.moderator),msg:d.comment||d.message||d.text||''})}catch(x){}};
+ ws.onclose=()=>{if(LVS.tws===ws){setSt('tk','Menyambung ulang…');setTimeout(()=>{if(LVS.tws===ws&&lv.tkOn)tkConn()},3000)}}}
+function sync(){lv.tkOn?tkConn():tkStop();lv.twOn&&lv.tw?twConn():twStop();lv.ytOn?ytConn():ytStop()}
+const app2=$('#app');let sgk='';
+function applyBc(){app2.classList.toggle('nw',!lv.wNow);app2.classList.toggle('nq',!lv.wQ);app2.classList.toggle('nf',!lv.wChat);app2.classList.toggle('bgh',lv.bg==='hitam');app2.classList.toggle('bgg',lv.bg==='hijau')}
+let wl=null;async function stageOn(){applyBc();app2.classList.add('bc');$('#stg').setAttribute('aria-hidden','false');try{wl=await navigator.wakeLock.request('screen')}catch(e){}toast('Ketuk pojok kanan atas untuk keluar')}
+function stageOff(){app2.classList.remove('bc');$('#stg').setAttribute('aria-hidden','true');try{wl&&wl.release()}catch(e){}wl=null}
+$('#sgx').onclick=stageOff;
+setInterval(()=>{if(!app2.classList.contains('bc'))return;const q=T.slice(cur+1,cur+4).map(t=>t.title).join(' · ');$('#sgq').textContent=q?'Berikutnya · '+q:'';const k=LVS.feed.map(f=>f.u+f.msg).join('|');if(k!==sgk){sgk=k;$('#sgf').innerHTML=LVS.feed.slice(-5).map(f=>`<div><b>${esc(f.u)}</b>${esc(f.msg)}</div>`).join('')}},400);
+applyBc();
+sync();
+})();
 </script></body></html>
