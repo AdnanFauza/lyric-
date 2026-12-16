@@ -492,10 +492,10 @@ setTimeout(()=>{if(!done&&vd.readyState<2)skip()},4000);setTimeout(fin,7800)})()
    <div class="hint">Sorotan kata yang sedang dinyanyikan</div><div class="chips wr" id="hsc"></div>
    <div class="hint">Ukuran teks</div><div class="chips wr" id="zsc"></div>
    <div class="hint">Lainnya</div><div class="chips wr" id="tgc"></div>
-  </div><div style="display:grid;gap:10px;margin-top:6px"><div class="hint" style="font-weight:800">Suara</div>
+  </div><div style="display:grid;gap:10px;margin-top:6px"><div class="hint" style="font-weight:800">Suara</div><div class="hint" id="efs"></div><div class="chips wr"><button id="fxb">Tahan untuk bandingkan (tanpa efek)</button></div>
    <div class="hint">Equalizer</div><div class="chips wr" id="eqp"></div><div id="eqs" style="display:grid;gap:4px"></div>
    <div class="hint">Penguat bass</div><div class="chips wr" id="eqb"></div>
-   <div class="hint">Ruang suara</div><div class="chips wr" id="rsm"></div><div class="chips wr" id="rsi"></div><div class="hint">Lebar: stereo diperlebar. Spasial 3D: efek surround virtual, paling terasa di earphone atau headphone. Ini bukan Dolby Atmos asli.</div>
+   <div class="hint">Ruang suara</div><div class="chips wr" id="rsm"></div><div class="chips wr" id="rsi"></div><div class="hint">Lebar: stereo diperlebar. Spasial 3D: surround virtual dengan ruang, paling terasa di earphone. Konser: gema ruang besar. Ini bukan Dolby Atmos asli.</div>
    <div class="chips wr" id="eqt"></div><div class="hint">Berlaku untuk lagu dari perangkat dan streaming. Untuk lagu YouTube, pengaturan mulai terpakai di lagu berikutnya setelah dinyalakan.</div>
    <div id="sts" style="display:grid;gap:10px"></div></div>
   <div class="hint" style="font-weight:800;margin-top:6px">Pemutar · versi 4.0 (kartu + antrean)</div>
@@ -950,9 +950,9 @@ const unlock=()=>{try{ctx=ctx||new AC();if(ctx.state!=='running')ctx.resume()}ca
 const hap=ms=>{if(ST.hap===false)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.pill,.qi,.ib,[role=button]'))hap(6)},true);
 /* ===== Equalizer 5 pita + penguat bass + normalisasi volume (WebAudio) ===== */
-const EQF=[60,230,910,3600,14000],EQP={flat:[0,0,0,0,0],bass:[7,4,0,-1,0],vocal:[-2,1,4,3,-1],treble:[-1,0,0,4,6],acoustic:[3,2,1,3,2],elektronik:[5,3,-1,2,4],loud:[4,2,-1,2,4]},EQN={flat:'Datar',bass:'Bass',vocal:'Vokal',treble:'Treble',acoustic:'Akustik',elektronik:'Elektronik',loud:'Keras',custom:'Manual'};
+const EQF=[120,300,1000,3500,10000],EQP={flat:[0,0,0,0,0],bass:[10,7,1,-2,0],vocal:[-3,0,5,5,-1],treble:[-2,-1,0,6,9],acoustic:[4,3,1,4,3],elektronik:[8,4,-2,3,7],loud:[7,3,-2,4,7]},EQN={flat:'Datar',bass:'Bass',vocal:'Vokal',treble:'Treble',acoustic:'Akustik',elektronik:'Elektronik',loud:'Keras',custom:'Manual'};
 let EQ=null;
-function eqInit(){if(EQ||!ctx)return EQ;try{const pre=ctx.createGain(),bs=ctx.createBiquadFilter(),f=EQF.map((fr,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=fr;b.Q.value=1.1;return b}),cp=ctx.createDynamicsCompressor(),mg=ctx.createGain();bs.type='lowshelf';bs.frequency.value=110;pre.channelCount=2;pre.channelCountMode='explicit';pre.connect(bs);let p=bs;f.forEach(n=>{p.connect(n);p=n});p.connect(cp);
+function eqInit(){if(EQ||!ctx)return EQ;try{const pre=ctx.createGain(),bs=ctx.createBiquadFilter(),f=EQF.map((fr,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=fr;b.Q.value=1.1;return b}),cp=ctx.createDynamicsCompressor(),mg=ctx.createGain();bs.type='lowshelf';bs.frequency.value=170;pre.channelCount=2;pre.channelCountMode='explicit';pre.connect(bs);let p=bs;f.forEach(n=>{p.connect(n);p=n});p.connect(cp);
  const hub=ctx.createGain();hub.channelCount=2;hub.channelCountMode='explicit';cp.connect(hub);
  const dry=ctx.createGain();dry.connect(mg);
  /* lebar: mid/side, lebar = gain sisi */
@@ -964,16 +964,31 @@ function eqInit(){if(EQ||!ctx)return EQ;try{const pre=ctx.createGain(),bs=ctx.cr
  a3.gain.value=.5;b3.gain.value=-.5;dl.delayTime.value=.018;lp3.type='lowpass';lp3.frequency.value=7000;ia.gain.value=-1;amb.gain.value=.7;
  s3.connect(pL,0);s3.connect(pR,1);s3.connect(a3,0);s3.connect(b3,1);a3.connect(sd3);b3.connect(sd3);sd3.connect(dl);dl.connect(lp3);lp3.connect(amb);amb.connect(pSL);amb.connect(ia);ia.connect(pSR);
  pL.connect(w3);pR.connect(w3);pSL.connect(w3);pSR.connect(w3);w3.connect(mg);
- EQ={in:pre,out:mg,pre,bs,f,cp,mg,hub,dry,sp,sid,s3,w3,amb,mode:'',gen:0};eqApply();spRoute(true)}catch(e){EQ=null}return EQ}
-function spRoute(imm){if(!EQ||!ctx)return;const E=EQ,m=ST.eq.sp||'off',si=Math.max(1,Math.min(3,+ST.eq.si||2)),t=ctx.currentTime;
- E.sid.gain.setTargetAtTime([1.3,1.7,2.2][si-1],t,.05);E.w3.gain.setTargetAtTime([.9,1.25,1.6][si-1],t,.05);E.amb.gain.setTargetAtTime([.45,.7,.95][si-1],t,.05);
- if(E.mode===m)return;const apply=()=>{try{E.hub.disconnect()}catch(x){}E.hub.connect(m==='wide'?E.sp:m==='3d'?E.s3:E.dry);E.mode=m;E.hub.gain.setTargetAtTime(1,ctx.currentTime,.015)};
- if(imm||!E.mode){apply();return}E.hub.gain.setTargetAtTime(0,t,.01);clearTimeout(E.tm);E.tm=setTimeout(apply,45)}
-function eqApply(){if(!EQ||!ctx)return;try{const e=ST.eq,t=ctx.currentTime,g=e.on?e.g:[0,0,0,0,0],b=e.on?e.bass:0;g.forEach((x,i)=>EQ.f[i].gain.setTargetAtTime(x,t,.05));EQ.bs.gain.setTargetAtTime(b,t,.05);
- EQ.pre.gain.setTargetAtTime(Math.pow(10,-Math.max(0,...g,b)*.7/20),t,.05);
- if(e.norm){EQ.cp.threshold.setTargetAtTime(-26,t,.05);EQ.cp.knee.value=18;EQ.cp.ratio.value=4;EQ.cp.attack.value=.01;EQ.cp.release.value=.25;EQ.mg.gain.setTargetAtTime(Math.pow(10,6/20),t,.05)}
+ const rv=ctx.createConvolver(),n=Math.floor(ctx.sampleRate*2),ib=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.1)}rv.buffer=ib;const rpd=ctx.createDelay(.1),rg=ctx.createGain();rpd.delayTime.value=.022;rg.gain.value=0;hub.connect(rpd);rpd.connect(rv);rv.connect(rg);rg.connect(mg);
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.12;mg.connect(lim);
+ EQ={in:pre,out:lim,pre,bs,f,cp,mg,hub,dry,sp,sid,s3,w3,amb,rg,rpd,lim,mode:'',gen:0};eqApply();spRoute(true)}catch(e){EQ=null}return EQ}
+let FXB=false;
+function eqApply(){if(!EQ||!ctx)return;try{const e=ST.eq,t=ctx.currentTime,on=e.on&&!FXB,g=on?e.g:[0,0,0,0,0],b=on?e.bass:0;g.forEach((x,i)=>EQ.f[i].gain.setTargetAtTime(x,t,.05));EQ.bs.gain.setTargetAtTime(b,t,.05);
+ EQ.pre.gain.setTargetAtTime(Math.pow(10,-Math.max(0,...g,b)*.3/20),t,.05);
+ if(e.norm&&!FXB){EQ.cp.threshold.setTargetAtTime(-26,t,.05);EQ.cp.knee.value=18;EQ.cp.ratio.value=4;EQ.cp.attack.value=.01;EQ.cp.release.value=.25;EQ.mg.gain.setTargetAtTime(Math.pow(10,6/20),t,.05)}
  else{EQ.cp.threshold.setTargetAtTime(0,t,.05);EQ.cp.ratio.value=1;EQ.mg.gain.setTargetAtTime(1,t,.05)}}catch(x){}}
-function eqYA(e){if(!(ST.eq.on||ST.eq.norm||ST.eq.sp!=='off')||!ctx||ctx.state!=='running')return;try{const q=eqInit();if(!q)return;const s=ctx.createMediaElementSource(e);s.connect(q.in);try{q.out.disconnect()}catch(z){}q.out.connect(ctx.destination)}catch(z){}}
+function spRoute(imm){if(!EQ||!ctx)return;const E=EQ,m=FXB?'off':(ST.eq.sp||'off'),si=Math.max(1,Math.min(3,+ST.eq.si||2)),t=ctx.currentTime;
+ E.sid.gain.setTargetAtTime([1.5,2.0,2.8][si-1],t,.05);E.w3.gain.setTargetAtTime([.9,1.25,1.6][si-1],t,.05);E.amb.gain.setTargetAtTime([.6,.9,1.2][si-1],t,.05);
+ E.rg.gain.setTargetAtTime(m==='3d'?[.14,.22,.32][si-1]:m==='hall'?[.25,.4,.6][si-1]:0,t,.08);
+ if(E.mode===m)return;const apply=()=>{try{E.hub.disconnect()}catch(x){}E.hub.connect(E.rpd);E.hub.connect(m==='wide'?E.sp:m==='3d'?E.s3:E.dry);E.mode=m;E.hub.gain.setTargetAtTime(1,ctx.currentTime,.015)};
+ if(imm||!E.mode){apply();return}E.hub.gain.setTargetAtTime(0,t,.01);clearTimeout(E.tm);E.tm=setTimeout(apply,45)}
+const effectsOn=()=>!!(ST.eq.on||ST.eq.norm||(ST.eq.bass>0)||(ST.eq.sp&&ST.eq.sp!=='off'));
+/* sambungkan elemen audio ke mesin efek; tetap menyala meski efek dimatikan (lewat tanpa perubahan) */
+function routeEl(e){if(!e||!e.tagName||e._rt||!ctx||ctx.state!=='running')return false;let sr=null;
+ try{sr=ctx.createMediaElementSource(e);e._rt=1;const q=eqInit();if(!q){sr.connect(ctx.destination);return true}
+  sr.connect(q.in);try{q.out.disconnect()}catch(z){}
+  const a=ctx.createAnalyser();a.fftSize=256;a.smoothingTimeConstant=.55;an=a;buf=new Uint8Array(a.frequencyBinCount);real=true;q.out.connect(a);a.connect(ctx.destination);return true}
+ catch(x){try{if(sr)sr.connect(ctx.destination)}catch(y){}return !!e._rt}}
+function routeCur(){try{unlock()}catch(x){}const go=()=>{try{eqInit();routeEl(v);eqApply();spRoute()}catch(x){}fxShow()};
+ if(ctx&&ctx.state!=='running'){ctx.resume().then(go).catch(go)}else go()}
+function fxStatus(){if(!effectsOn())return 'Efek belum dinyalakan.';if(!v||!v.tagName)return v&&v.p?'Lagu ini diputar lewat pemutar YouTube resmi (iframe). Efek suara tidak bisa diterapkan pada mode itu.':'Putar lagu untuk mendengar efek.';return v._rt?'Efek aktif pada lagu yang sedang diputar.':'Menyambungkan efek... ketuk putar/jeda sekali jika belum terasa.'}
+function fxShow(){const el=document.getElementById('efs');if(el)el.textContent=fxStatus()}
+function eqYA(e){if(effectsOn())routeEl(e)}
 /* ===== Statistik mendengarkan (disimpan di perangkat) ===== */
 let STA={d:{},t:{},a:{},mt:{},ma:{}};try{const o=JSON.parse(localStorage.getItem('pl:stats')||'{}');STA={d:o.d||{},t:o.t||{},a:o.a||{},mt:o.mt||{},ma:o.ma||{}}}catch(e){}
 const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1031,7 +1046,7 @@ function mk(t){const keep=t.yt&&ytA&&v===ytA&&ytA.ready&&!ytA.dead;if(v&&!keep){
  const e=document.createElement('audio');e.playsInline=true;e.preload='auto';e.style.display='none';
  if(t.online&&!t.nocors)e.crossOrigin='anonymous';
  bind(e);e.defaultPlaybackRate=SP;e.src=t.url;document.body.append(e);v=e;
- if(!(t.online&&t.nocors)&&ctx&&ctx.state==='running')try{const s=ctx.createMediaElementSource(e);an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.55;const q=eqInit();if(q){s.connect(q.in);try{q.out.disconnect()}catch(z){}q.out.connect(an)}else s.connect(an);an.connect(ctx.destination);buf=new Uint8Array(an.frequencyBinCount);real=true}catch(x){an=null}}
+ if(!(t.online&&t.nocors)&&ctx&&ctx.state==='running')try{const s=ctx.createMediaElementSource(e);e._rt=1;an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.55;const q=eqInit();if(q){s.connect(q.in);try{q.out.disconnect()}catch(z){}q.out.connect(an)}else s.connect(an);an.connect(ctx.destination);buf=new Uint8Array(an.frequencyBinCount);real=true}catch(x){an=null}}
 /* YouTube di APK: unduh aliran audio lewat jaringan native lalu putar di <audio>. Iframe dijeda Android saat aplikasi di latar. */
 async function yaSrc(t){if(t._yu)return{u:t._yu};const r=await ytInner(t.yt),ab=await fetchBin(r.url,{'User-Agent':r.ua});
  if(!ab||ab.byteLength<20000)throw new Error('audio kosong');t._raw=ab;t._yu=URL.createObjectURL(new Blob([ab],{type:'audio/mp4'}));return{u:t._yu,vd:r.vd}}
@@ -1293,9 +1308,9 @@ function drawG(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button 
  eqChips();drawEqS();drawStyPv();$('#sts').innerHTML=statsHtml()}
 function eqChips(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button data-k="${a[0]}" aria-pressed="${on(a[0])}">${a[1]}</button>`).join('');
  row('eqp',Object.keys(EQN).filter(k=>k!=='custom'||ST.eq.p==='custom').map(k=>[k,EQN[k]]),k=>ST.eq.on&&ST.eq.p===k);
- row('eqb',[[0,'Mati'],[4,'Sedang'],[8,'Kuat']],k=>ST.eq.bass===+k);
+ row('eqb',[[0,'Mati'],[6,'Sedang'],[10,'Kuat'],[14,'Ekstrem']],k=>ST.eq.bass===+k);
  row('eqt',[['on','Equalizer aktif'],['norm','Normalisasi volume']],k=>!!ST.eq[k]);
- row('rsm',[['off','Stereo'],['wide','Lebar'],['3d','Spasial 3D']],k=>ST.eq.sp===k);
+ row('rsm',[['off','Stereo'],['wide','Lebar'],['3d','Spasial 3D'],['hall','Konser']],k=>ST.eq.sp===k);
  row('rsi',[[1,'Halus'],[2,'Sedang'],[3,'Kuat']],k=>+ST.eq.si===+k)}
 function drawEqS(){$('#eqs').innerHTML=EQF.map((fr,i)=>{const g=ST.eq.g[i];return `<div class="eqr"><span class="hint">${fr>=1000?(fr/1000)+' kHz':fr+' Hz'}</span><input type="range" min="-12" max="12" step="1" value="${g}" data-i="${i}" aria-label="${fr} Hz" style="--p:${(g+12)/24*100}%"><span class="hint">${g>0?'+':''}${g}</span></div>`}).join('')}
 function isLight(){return ST.theme==='light'||(ST.theme!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches)}
@@ -1310,14 +1325,15 @@ pick('thc',k=>{ST.theme=k;svS();applyUI()});
 $('#bth').onclick=()=>{ST.theme=isLight()?'dark':'light';svS();applyUI()};
 pick('zsc',k=>{ST.z=+k;svS();applyUI()});
 pick('tgc',k=>{ST[k]=!ST[k];svS();applyUI();if(k==='wake')wlSync();if(k==='ml')ms()});
-pick('eqp',k=>{if(k==='custom')return;ST.eq.p=k;ST.eq.g=EQP[k].slice();ST.eq.on=true;svS();eqInit();eqApply();eqChips();drawEqS()});
-pick('eqb',k=>{ST.eq.bass=+k;if(+k>0)ST.eq.on=true;svS();eqInit();eqApply();eqChips()});
-pick('eqt',k=>{ST.eq[k]=!ST.eq[k];svS();eqInit();eqApply();eqChips()});
-pick('rsm',k=>{ST.eq.sp=k;svS();eqInit();spRoute();eqChips()});
-pick('rsi',k=>{ST.eq.si=+k;svS();eqInit();spRoute();eqChips()});
-$('#eqs').oninput=e=>{const r=e.target,i=+r.dataset.i;if(!(i>=0))return;ST.eq.g[i]=+r.value;ST.eq.p='custom';ST.eq.on=true;r.style.setProperty('--p',((+r.value+12)/24*100)+'%');r.nextElementSibling.textContent=(r.value>0?'+':'')+r.value;eqInit();eqApply()};
+pick('eqp',k=>{if(k==='custom')return;ST.eq.p=k;ST.eq.g=EQP[k].slice();ST.eq.on=true;svS();routeCur();eqChips();drawEqS()});
+pick('eqb',k=>{ST.eq.bass=+k;if(+k>0)ST.eq.on=true;svS();routeCur();eqChips()});
+pick('eqt',k=>{ST.eq[k]=!ST.eq[k];svS();routeCur();eqChips()});
+pick('rsm',k=>{ST.eq.sp=k;svS();routeCur();eqChips()});
+pick('rsi',k=>{ST.eq.si=+k;svS();routeCur();eqChips()});
+$('#eqs').oninput=e=>{const r=e.target,i=+r.dataset.i;if(!(i>=0))return;ST.eq.g[i]=+r.value;ST.eq.p='custom';ST.eq.on=true;r.style.setProperty('--p',((+r.value+12)/24*100)+'%');r.nextElementSibling.textContent=(r.value>0?'+':'')+r.value;if(!EQ||!v._rt)routeCur();else eqApply()};
 $('#eqs').onchange=()=>{svS();eqChips()};
-try{new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){eqChips();drawEqS();$('#sts').innerHTML=statsHtml()}}).observe($('#sts'))}catch(e){}
+try{new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){eqChips();drawEqS();fxShow();$('#sts').innerHTML=statsHtml()}}).observe($('#sts'))}catch(e){}
+const fxb=$('#fxb');const fxSet=on=>{FXB=on;eqApply();spRoute(true);fxb.setAttribute('aria-pressed',String(on))};['pointerdown'].forEach(t=>fxb.addEventListener(t,e=>{e.preventDefault();fxSet(true)}));['pointerup','pointercancel','pointerleave'].forEach(t=>fxb.addEventListener(t,()=>{if(FXB)fxSet(false)}));
 let stzT=0;$('#sts').onclick=e=>{const w=e.target.closest('#wrm,#wry');if(w){makeWrapped(w.id==='wry'?'y':'m');return}const b=e.target.closest('#stz');if(!b)return;if(!stzT){b.textContent='Yakin? Ketuk lagi';stzT=setTimeout(()=>{stzT=0;const x=$('#stz');if(x)x.textContent='Hapus statistik'},4000);return}clearTimeout(stzT);stzT=0;STA={d:{},t:{},a:{},mt:{},ma:{}};saveSta();$('#sts').innerHTML=statsHtml();toast('Statistik dihapus')};
 pick('slc',k=>setSleep(k==='end'?'end':+k));
 pick('spc',k=>setSpeed(+k));
