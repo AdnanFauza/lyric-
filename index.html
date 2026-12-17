@@ -496,7 +496,7 @@ setTimeout(()=>{if(!done&&vd.readyState<2)skip()},4000);setTimeout(fin,7800)})()
    <div class="hint">Equalizer</div><div class="chips wr" id="eqp"></div><div id="eqs" style="display:grid;gap:4px"></div>
    <div class="hint">Penguat bass</div><div class="chips wr" id="eqb"></div>
    <div class="hint">Ruang suara</div><div class="chips wr" id="rsm"></div><div class="chips wr" id="rsi"></div><div class="hint">Lebar: stereo diperlebar. Spasial 3D: surround virtual dengan ruang, paling terasa di earphone. Konser: gema ruang besar. Ini bukan Dolby Atmos asli.</div>
-   <div class="chips wr" id="eqt"></div><div class="hint">Berlaku untuk lagu dari perangkat dan streaming. Untuk lagu YouTube, pengaturan mulai terpakai di lagu berikutnya setelah dinyalakan.</div>
+   <div class="chips wr" id="eqt"></div><div class="hint">Berlaku untuk semua lagu, termasuk YouTube (audio diunduh dulu lalu diputar). Bass Horeg: bass ekstrem plus distorsi gaya sound system. Kecilkan volume dulu, bisa merusak speaker kecil.</div>
    <div id="sts" style="display:grid;gap:10px"></div></div>
   <div class="hint" style="font-weight:800;margin-top:6px">Pemutar · versi 4.0 (kartu + antrean)</div>
    <div id="pm" style="display:grid;gap:8px"></div>
@@ -906,7 +906,7 @@ let aw=null,cwi=-1,LS='klasik';try{LS=localStorage.getItem('lstyle')||'klasik'}c
 const AU='PemutarLirik',AC=window.AudioContext||window.webkitAudioContext;
 let ST={theme:'auto',nw:true,z:1,hl:'fill',blur:true,wake:false,ml:true,isl:true,sh:false,rp:'off',sp:1,ov:true,auto:true,aiAuto:false,aiModel:'base',vaud:true,vres:720};try{Object.assign(ST,JSON.parse(localStorage.getItem('pl:st')||'{}'))}catch(e){}
 if(ST.hap===undefined)ST.hap=true;if(ST.gyro===undefined)ST.gyro=true;
-ST.eq=Object.assign({on:false,p:'flat',g:[0,0,0,0,0],bass:0,norm:false,sp:'off',si:2},ST.eq||{});ST.eq.g=(Array.isArray(ST.eq.g)?ST.eq.g:[]).concat([0,0,0,0,0]).slice(0,5).map(x=>+x||0);
+ST.eq=Object.assign({on:false,p:'flat',g:[0,0,0,0,0],bass:0,norm:false,hz:false,sp:'off',si:2},ST.eq||{});ST.eq.g=(Array.isArray(ST.eq.g)?ST.eq.g:[]).concat([0,0,0,0,0]).slice(0,5).map(x=>+x||0);
 const svS=()=>{try{localStorage.setItem('pl:st',JSON.stringify(ST))}catch(e){}};
 let SH=!!ST.sh,RP=ST.rp,SP=ST.sp||1,want=false,ka=null,wl=null,slp=null,slpEnd=0,slpTrack=false,slpM=0,ut=0,lps=0,iw=null,icw=-1,iwL=-2;
 let selMode=false,SEL=new Set(),lpT=null,lpFired=false,TC=[59,42,115];
@@ -946,47 +946,58 @@ function drawX(){const on=slpTrack?'end':slpEnd?slpM:0;
 
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('s');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('s'),3000)}
 /* Audio context harus dibuat dari gestur pengguna */
-const unlock=()=>{try{ctx=ctx||new AC();if(ctx.state!=='running')ctx.resume()}catch(e){}};
+const unlock=()=>{try{if(!ctx){try{ctx=new AC({latencyHint:'playback'})}catch(e){ctx=new AC()}}if(ctx.state!=='running')ctx.resume()}catch(e){}};
 const hap=ms=>{if(ST.hap===false)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.pill,.qi,.ib,[role=button]'))hap(6)},true);
-/* ===== Equalizer 5 pita + penguat bass + normalisasi volume (WebAudio) ===== */
+/* ===== Equalizer 5 pita + bass + horeg + ruang suara (WebAudio, dibuat ringan agar tidak pecah) ===== */
 const EQF=[120,300,1000,3500,10000],EQP={flat:[0,0,0,0,0],bass:[10,7,1,-2,0],vocal:[-3,0,5,5,-1],treble:[-2,-1,0,6,9],acoustic:[4,3,1,4,3],elektronik:[8,4,-2,3,7],loud:[7,3,-2,4,7]},EQN={flat:'Datar',bass:'Bass',vocal:'Vokal',treble:'Treble',acoustic:'Akustik',elektronik:'Elektronik',loud:'Keras',custom:'Manual'};
-let EQ=null;
-function eqInit(){if(EQ||!ctx)return EQ;try{const pre=ctx.createGain(),bs=ctx.createBiquadFilter(),f=EQF.map((fr,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=fr;b.Q.value=1.1;return b}),cp=ctx.createDynamicsCompressor(),mg=ctx.createGain();bs.type='lowshelf';bs.frequency.value=170;pre.channelCount=2;pre.channelCountMode='explicit';pre.connect(bs);let p=bs;f.forEach(n=>{p.connect(n);p=n});p.connect(cp);
- const hub=ctx.createGain();hub.channelCount=2;hub.channelCountMode='explicit';cp.connect(hub);
- const dry=ctx.createGain();dry.connect(mg);
- /* lebar: mid/side, lebar = gain sisi */
- const sp=ctx.createChannelSplitter(2),mer=ctx.createChannelMerger(2),mid=ctx.createGain(),sA=ctx.createGain(),sB=ctx.createGain(),sid=ctx.createGain(),inv=ctx.createGain(),wd=ctx.createGain();
- mid.gain.value=.5;sA.gain.value=.5;sB.gain.value=-.5;inv.gain.value=-1;sp.connect(mid,0);sp.connect(mid,1);sp.connect(sA,0);sp.connect(sB,1);sA.connect(sid);sB.connect(sid);mid.connect(mer,0,0);sid.connect(mer,0,0);mid.connect(mer,0,1);sid.connect(inv);inv.connect(mer,0,1);mer.connect(wd);wd.connect(mg);
- /* spasial 3D: depan L/R lewat HRTF + ambience sisi tertunda di belakang */
- const s3=ctx.createChannelSplitter(2),w3=ctx.createGain(),pf=(x,y,z)=>{const q=ctx.createPanner();q.panningModel='HRTF';q.distanceModel='inverse';q.refDistance=1;if(q.positionX){q.positionX.value=x;q.positionY.value=y;q.positionZ.value=z}else q.setPosition(x,y,z);return q};
- const pL=pf(-1.1,0,-1.4),pR=pf(1.1,0,-1.4),pSL=pf(-2,0,1.3),pSR=pf(2,0,1.3),a3=ctx.createGain(),b3=ctx.createGain(),sd3=ctx.createGain(),dl=ctx.createDelay(.1),lp3=ctx.createBiquadFilter(),ia=ctx.createGain(),amb=ctx.createGain();
- a3.gain.value=.5;b3.gain.value=-.5;dl.delayTime.value=.018;lp3.type='lowpass';lp3.frequency.value=7000;ia.gain.value=-1;amb.gain.value=.7;
- s3.connect(pL,0);s3.connect(pR,1);s3.connect(a3,0);s3.connect(b3,1);a3.connect(sd3);b3.connect(sd3);sd3.connect(dl);dl.connect(lp3);lp3.connect(amb);amb.connect(pSL);amb.connect(ia);ia.connect(pSR);
- pL.connect(w3);pR.connect(w3);pSL.connect(w3);pSR.connect(w3);w3.connect(mg);
- const rv=ctx.createConvolver(),n=Math.floor(ctx.sampleRate*2),ib=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.1)}rv.buffer=ib;const rpd=ctx.createDelay(.1),rg=ctx.createGain();rpd.delayTime.value=.022;rg.gain.value=0;hub.connect(rpd);rpd.connect(rv);rv.connect(rg);rg.connect(mg);
- const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.12;mg.connect(lim);
- EQ={in:pre,out:lim,pre,bs,f,cp,mg,hub,dry,sp,sid,s3,w3,amb,rg,rpd,lim,mode:'',gen:0};eqApply();spRoute(true)}catch(e){EQ=null}return EQ}
-let FXB=false;
-function eqApply(){if(!EQ||!ctx)return;try{const e=ST.eq,t=ctx.currentTime,on=e.on&&!FXB,g=on?e.g:[0,0,0,0,0],b=on?e.bass:0;g.forEach((x,i)=>EQ.f[i].gain.setTargetAtTime(x,t,.05));EQ.bs.gain.setTargetAtTime(b,t,.05);
- EQ.pre.gain.setTargetAtTime(Math.pow(10,-Math.max(0,...g,b)*.3/20),t,.05);
- if(e.norm&&!FXB){EQ.cp.threshold.setTargetAtTime(-26,t,.05);EQ.cp.knee.value=18;EQ.cp.ratio.value=4;EQ.cp.attack.value=.01;EQ.cp.release.value=.25;EQ.mg.gain.setTargetAtTime(Math.pow(10,6/20),t,.05)}
- else{EQ.cp.threshold.setTargetAtTime(0,t,.05);EQ.cp.ratio.value=1;EQ.mg.gain.setTargetAtTime(1,t,.05)}}catch(x){}}
+const HZG=[18,9,-2,1,4];
+let EQ=null,FXB=false,HZC=null;
+function satCurve(k){const n=2048,c=new Float32Array(n),t=Math.tanh(k);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*k)/t}return c}
+function eqInit(){if(EQ||!ctx)return EQ;try{
+ const G=()=>ctx.createGain(),pre=G(),bs=ctx.createBiquadFilter(),sub=ctx.createBiquadFilter(),
+  f=EQF.map((fr,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=fr;b.Q.value=1.1;return b}),
+  cp=ctx.createDynamicsCompressor(),dg=G(),ws=ctx.createWaveShaper(),dgo=G(),mg=G(),lim=ctx.createDynamicsCompressor();
+ bs.type='lowshelf';bs.frequency.value=170;sub.type='peaking';sub.frequency.value=62;sub.Q.value=1.3;
+ pre.channelCount=2;pre.channelCountMode='explicit';pre.connect(bs);bs.connect(sub);let p=sub;f.forEach(n=>{p.connect(n);p=n});p.connect(cp);cp.connect(dg);dg.connect(ws);ws.connect(dgo);
+ const hub=G();hub.channelCount=2;hub.channelCountMode='explicit';dgo.connect(hub);
+ const dry=G();hub.connect(dry);dry.connect(mg);
+ /* lebar + 3D ringan: mid/side lalu pantulan awal dari sisi (tanpa HRTF yang berat) */
+ const sp=ctx.createChannelSplitter(2),mer=ctx.createChannelMerger(2),mid=G(),sA=G(),sB=G(),sid=G(),inv=G(),wd=G(),erg=G(),inv2=G();
+ mid.gain.value=.5;sA.gain.value=.5;sB.gain.value=-.5;inv.gain.value=-1;inv2.gain.value=-1;erg.gain.value=0;
+ sp.connect(mid,0);sp.connect(mid,1);sp.connect(sA,0);sp.connect(sB,1);sA.connect(sid);sB.connect(sid);mid.connect(mer,0,0);sid.connect(mer,0,0);mid.connect(mer,0,1);sid.connect(inv);inv.connect(mer,0,1);
+ [[.011,.9],[.017,-.8],[.023,.7]].forEach(([t,g])=>{const d=ctx.createDelay(.1),x=G(),lp=ctx.createBiquadFilter();d.delayTime.value=t;x.gain.value=g;lp.type='lowpass';lp.frequency.value=6500;sid.connect(d);d.connect(lp);lp.connect(x);x.connect(erg)});
+ erg.connect(mer,0,0);erg.connect(inv2);inv2.connect(mer,0,1);mer.connect(wd);wd.connect(mg);
+ /* gema ruang (Konser / 3D) */
+ const rv=ctx.createConvolver(),n=Math.floor(ctx.sampleRate*1.2),ib=ctx.createBuffer(2,n,ctx.sampleRate);
+ for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+ rv.buffer=ib;const rpd=ctx.createDelay(.1),rg=G();rpd.delayTime.value=.02;rg.gain.value=0;hub.connect(rpd);rpd.connect(rv);rv.connect(rg);rg.connect(mg);
+ lim.threshold.value=-3;lim.knee.value=6;lim.ratio.value=10;lim.attack.value=.008;lim.release.value=.2;mg.connect(lim);
+ EQ={in:pre,out:lim,pre,bs,sub,f,cp,dg,ws,dgo,mg,hub,dry,sp,sid,erg,rg,rpd,lim,mode:''};eqApply();spRoute(true)}catch(e){EQ=null}return EQ}
+function eqApply(){if(!EQ||!ctx)return;try{const e=ST.eq,t=ctx.currentTime,hz=!!e.hz&&!FXB,on=e.on&&!FXB,g=hz?HZG:on?e.g:[0,0,0,0,0],b=hz?14:on?e.bass:0;
+ g.forEach((x,i)=>EQ.f[i].gain.setTargetAtTime(x,t,.05));EQ.bs.gain.setTargetAtTime(b,t,.05);EQ.sub.gain.setTargetAtTime(hz?10:0,t,.05);
+ EQ.pre.gain.setTargetAtTime(Math.pow(10,-Math.max(0,...g,b)*.32/20),t,.05);
+ if(hz){if(!HZC)HZC=satCurve(2.4);if(EQ.ws.curve!==HZC){EQ.ws.curve=HZC;EQ.ws.oversample='2x'}EQ.dg.gain.setTargetAtTime(2.2,t,.05);EQ.dgo.gain.setTargetAtTime(.55,t,.05)}
+ else{if(EQ.ws.curve){EQ.ws.curve=null;EQ.ws.oversample='none'}EQ.dg.gain.setTargetAtTime(1,t,.05);EQ.dgo.gain.setTargetAtTime(1,t,.05)}
+ if(e.norm&&!FXB){EQ.cp.threshold.setTargetAtTime(-26,t,.05);EQ.cp.knee.value=18;EQ.cp.ratio.value=4;EQ.cp.attack.value=.02;EQ.cp.release.value=.3;EQ.mg.gain.setTargetAtTime(hz?1.4:Math.pow(10,6/20),t,.05)}
+ else{EQ.cp.threshold.setTargetAtTime(0,t,.05);EQ.cp.ratio.value=1;EQ.mg.gain.setTargetAtTime(hz?1.25:1,t,.05)}}catch(x){}}
 function spRoute(imm){if(!EQ||!ctx)return;const E=EQ,m=FXB?'off':(ST.eq.sp||'off'),si=Math.max(1,Math.min(3,+ST.eq.si||2)),t=ctx.currentTime;
- E.sid.gain.setTargetAtTime([1.5,2.0,2.8][si-1],t,.05);E.w3.gain.setTargetAtTime([.9,1.25,1.6][si-1],t,.05);E.amb.gain.setTargetAtTime([.6,.9,1.2][si-1],t,.05);
- E.rg.gain.setTargetAtTime(m==='3d'?[.14,.22,.32][si-1]:m==='hall'?[.25,.4,.6][si-1]:0,t,.08);
- if(E.mode===m)return;const apply=()=>{try{E.hub.disconnect()}catch(x){}E.hub.connect(E.rpd);E.hub.connect(m==='wide'?E.sp:m==='3d'?E.s3:E.dry);E.mode=m;E.hub.gain.setTargetAtTime(1,ctx.currentTime,.015)};
- if(imm||!E.mode){apply();return}E.hub.gain.setTargetAtTime(0,t,.01);clearTimeout(E.tm);E.tm=setTimeout(apply,45)}
-const effectsOn=()=>!!(ST.eq.on||ST.eq.norm||(ST.eq.bass>0)||(ST.eq.sp&&ST.eq.sp!=='off'));
+ E.sid.gain.setTargetAtTime(m==='3d'?[1.3,1.7,2.1][si-1]:[1.5,2.0,2.8][si-1],t,.05);
+ E.erg.gain.setTargetAtTime(m==='3d'?[.25,.4,.55][si-1]:0,t,.08);
+ E.rg.gain.setTargetAtTime(m==='3d'?[.12,.2,.3][si-1]:m==='hall'?[.25,.4,.6][si-1]:0,t,.08);
+ if(E.mode===m)return;const apply=()=>{try{E.hub.disconnect()}catch(x){}E.hub.connect(E.rpd);E.hub.connect(m==='wide'||m==='3d'?E.sp:E.dry);E.mode=m;E.hub.gain.setTargetAtTime(1,ctx.currentTime,.02)};
+ if(imm||!E.mode){apply();return}E.hub.gain.setTargetAtTime(0,t,.012);clearTimeout(E.tm);E.tm=setTimeout(apply,60)}
+const effectsOn=()=>!!(ST.eq.on||ST.eq.norm||ST.eq.hz||(ST.eq.bass>0)||(ST.eq.sp&&ST.eq.sp!=='off'));
 /* sambungkan elemen audio ke mesin efek; tetap menyala meski efek dimatikan (lewat tanpa perubahan) */
 function routeEl(e){if(!e||!e.tagName||e._rt||!ctx||ctx.state!=='running')return false;let sr=null;
  try{sr=ctx.createMediaElementSource(e);e._rt=1;const q=eqInit();if(!q){sr.connect(ctx.destination);return true}
   sr.connect(q.in);try{q.out.disconnect()}catch(z){}
   const a=ctx.createAnalyser();a.fftSize=256;a.smoothingTimeConstant=.55;an=a;buf=new Uint8Array(a.frequencyBinCount);real=true;q.out.connect(a);a.connect(ctx.destination);return true}
  catch(x){try{if(sr)sr.connect(ctx.destination)}catch(y){}return !!e._rt}}
-function routeCur(){try{unlock()}catch(x){}const go=()=>{try{eqInit();routeEl(v);eqApply();spRoute()}catch(x){}fxShow()};
+function forceNative(){const t=T[cur];if(!t||!t.yt||!hasNat()||(v&&v.tagName))return false;t._noya=false;t.rs=(v&&v.currentTime)||0;try{if(ytA)ytA.dead=true}catch(x){}const pl=want;mk(t);if(pl){want=true;try{v.play().catch(()=>{})}catch(x){}}return true}
+function routeCur(){try{unlock()}catch(x){}if(effectsOn()&&forceNative()){toast('Mengunduh audio dulu supaya efek bisa dipakai');setTimeout(fxShow,1200);return}const go=()=>{try{eqInit();routeEl(v);eqApply();spRoute()}catch(x){}fxShow()};
  if(ctx&&ctx.state!=='running'){ctx.resume().then(go).catch(go)}else go()}
-function fxStatus(){if(!effectsOn())return 'Efek belum dinyalakan.';if(!v||!v.tagName)return v&&v.p?'Lagu ini diputar lewat pemutar YouTube resmi (iframe). Efek suara tidak bisa diterapkan pada mode itu.':'Putar lagu untuk mendengar efek.';return v._rt?'Efek aktif pada lagu yang sedang diputar.':'Menyambungkan efek... ketuk putar/jeda sekali jika belum terasa.'}
+function fxStatus(){if(!effectsOn())return 'Efek belum dinyalakan.';if(!v||!v.tagName)return v&&v.p?(hasNat()?'Lagu ini memakai pemutar YouTube resmi. Ketuk chip efek lagi untuk mengunduh audionya dulu.':'Lagu YouTube hanya bisa diberi efek di aplikasi (APK), karena audionya harus diunduh dulu.'):'Putar lagu untuk mendengar efek.';return v._rt?'Efek aktif pada lagu yang sedang diputar.':'Menyambungkan efek... ketuk putar/jeda sekali jika belum terasa.'}
 function fxShow(){const el=document.getElementById('efs');if(el)el.textContent=fxStatus()}
 function eqYA(e){if(effectsOn())routeEl(e)}
 /* ===== Statistik mendengarkan (disimpan di perangkat) ===== */
@@ -1309,7 +1320,7 @@ function drawG(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button 
 function eqChips(){const row=(id,arr,on)=>$('#'+id).innerHTML=arr.map(a=>`<button data-k="${a[0]}" aria-pressed="${on(a[0])}">${a[1]}</button>`).join('');
  row('eqp',Object.keys(EQN).filter(k=>k!=='custom'||ST.eq.p==='custom').map(k=>[k,EQN[k]]),k=>ST.eq.on&&ST.eq.p===k);
  row('eqb',[[0,'Mati'],[6,'Sedang'],[10,'Kuat'],[14,'Ekstrem']],k=>ST.eq.bass===+k);
- row('eqt',[['on','Equalizer aktif'],['norm','Normalisasi volume']],k=>!!ST.eq[k]);
+ row('eqt',[['on','Equalizer aktif'],['norm','Normalisasi volume'],['hz','Bass Horeg']],k=>!!ST.eq[k]);
  row('rsm',[['off','Stereo'],['wide','Lebar'],['3d','Spasial 3D'],['hall','Konser']],k=>ST.eq.sp===k);
  row('rsi',[[1,'Halus'],[2,'Sedang'],[3,'Kuat']],k=>+ST.eq.si===+k)}
 function drawEqS(){$('#eqs').innerHTML=EQF.map((fr,i)=>{const g=ST.eq.g[i];return `<div class="eqr"><span class="hint">${fr>=1000?(fr/1000)+' kHz':fr+' Hz'}</span><input type="range" min="-12" max="12" step="1" value="${g}" data-i="${i}" aria-label="${fr} Hz" style="--p:${(g+12)/24*100}%"><span class="hint">${g>0?'+':''}${g}</span></div>`}).join('')}
